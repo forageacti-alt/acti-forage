@@ -1,0 +1,10 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Politique temporaire sécurisée : aucun accès client avant définition des rôles.
+    // À remplacer par des règles Auth + rôles (admin, responsable maintenance, technicien).
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

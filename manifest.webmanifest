@@ -1,0 +1,17 @@
+{
+  "name": "ACTI-FORAGE SARL GMAO PRO",
+  "short_name": "ACTI-FORAGE",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#f3f7fc",
+  "theme_color": "#06234b",
+  "lang": "fr",
+  "icons": [
+    {
+      "src": "assets/logo-acti-forage.png",
+      "sizes": "any",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}

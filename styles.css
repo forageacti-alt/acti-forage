@@ -1,0 +1,261 @@
+:root{--navy:#061f46;--navy2:#092e63;--blue:#0868e8;--green:#08a64e;--orange:#ff9800;--red:#e32626;--ink:#102b55;--muted:#61748d;--line:#dce6f2;--bg:#edf3fa}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);font-family:"Segoe UI",Arial,sans-serif;color:var(--ink)}button{font:inherit;cursor:pointer}.app{min-height:100vh;display:flex}
+.sidebar{width:260px;flex:0 0 260px;min-height:100vh;background:linear-gradient(180deg,#061b3c,#062b5c);color:white;display:flex;flex-direction:column;position:sticky;top:0;height:100vh;overflow:auto;z-index:20}
+.brand{height:172px;display:flex;align-items:center;justify-content:center;border-bottom:1px solid #ffffff20;padding:25px}.brand img{width:164px;height:90px;object-fit:contain;background:#fff;border-radius:7px;padding:5px}
+.sidebar nav{padding:10px 0;display:grid;gap:1px}.nav{height:50px;border:0;background:transparent;color:#f3f7ff;text-align:left;padding:0 20px;display:flex;align-items:center;gap:17px;font-size:15px;font-weight:600}.nav span{width:26px;text-align:center;font-size:22px}.nav:hover{background:#0b3978}.nav.active{background:#0868e8;border-left:4px solid #f8b51b;padding-left:16px}
+.sidebar-promo{margin-top:auto;min-height:190px;padding:24px 20px;background:linear-gradient(0deg,#061f46d9,#061f4666),url("assets/hero-mine.jpg") center/cover;display:flex;flex-direction:column;justify-content:flex-end}.sidebar-promo div{font-size:19px;font-weight:800;font-style:italic;line-height:1.2}.sidebar-promo small{color:#ffc21a;font-weight:800;font-size:10px;letter-spacing:1px;margin-top:13px}
+.main{min-width:0;flex:1;display:flex;flex-direction:column}.topbar{height:100px;background:#fff;display:flex;align-items:center;justify-content:space-between;padding:0 25px;border-bottom:1px solid var(--line);gap:15px}.top-brand h1{font-size:37px;letter-spacing:.5px;color:#092b59;margin:0;font-weight:850}.top-brand p{font-size:15px;color:#29496f;font-weight:650;margin:2px 0}.top-actions{display:flex;align-items:center;gap:18px;font-size:13px;white-space:nowrap}.status{color:#087e3e;font-weight:700}.status i{display:inline-block;width:10px;height:10px;border-radius:50%;background:#11b85b;margin-right:7px}.date{border-left:1px solid var(--line);padding-left:17px;color:#132d52}.bell{position:relative;border:0;background:transparent;color:#082c5e;font-size:24px}.bell em{position:absolute;right:-4px;top:-4px;background:#e21d2b;color:#fff;border-radius:50%;font-size:10px;padding:3px 6px;font-style:normal}.profile{border:0;border-left:1px solid var(--line);padding-left:15px;background:transparent;color:#0b2c58;display:flex;align-items:center;gap:9px;font-size:25px;text-align:left}.profile span{display:grid;font-size:13px}.profile small{font-size:10px;font-weight:500;color:#536b87}.hamburger{display:none}
+.hero{height:198px;margin:0;background:linear-gradient(90deg,#031d45b8,#062c5b20 55%,#08264a20),url("assets/hero-mine.jpg") center 48%/cover;position:relative;display:flex;align-items:center;padding:30px 38px;color:#fff}.hero:after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#061f46a8,transparent 65%)}.hero-title{position:relative;z-index:1;display:flex;flex-direction:column;gap:2px;text-shadow:0 2px 6px #00142d}.hero-title strong{font-size:42px;font-weight:900;font-style:italic}.hero-title b{font-size:23px;color:#ffd21c;font-style:italic}.hero-caption{position:absolute;right:24px;bottom:15px;z-index:1;font-size:10px;font-weight:900;letter-spacing:1.4px;text-shadow:0 2px 4px #00142d}
+.content{padding:12px 15px 15px;flex:1}.kpis{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:12px}.kpi{height:116px;border-radius:11px;color:white;padding:14px 13px;display:grid;grid-template-columns:48px 1fr;align-items:center;box-shadow:0 3px 8px #09264a1a}.kpi .ico{font-size:33px;grid-row:span 3;text-align:center}.kpi strong{font-size:28px;line-height:1}.kpi label{font-size:14px;font-weight:700}.kpi small{font-size:11px;opacity:.9}.kpi.navy{background:linear-gradient(135deg,#0b3977,#061f46)}.kpi.green{background:linear-gradient(135deg,#0ab75a,#078440)}.kpi.orange{background:linear-gradient(135deg,#ffad16,#f18700)}.kpi.red{background:linear-gradient(135deg,#ef3434,#d10e18)}.kpi.blue{background:linear-gradient(135deg,#137cff,#0753bd)}
+.charts{display:grid;grid-template-columns:1fr 1.22fr 1fr;gap:12px;margin-top:12px}.panel{background:#fff;border:1px solid #e1eaf4;border-radius:11px;padding:15px;box-shadow:0 3px 9px #0b2b5010;min-width:0}.panel h3{font-size:18px;margin:0 0 12px;color:#092d60;font-weight:850}.chart-area{height:170px;display:flex;align-items:center;justify-content:center;gap:20px}.donut{width:150px;height:150px;border-radius:50%;background:conic-gradient(#08ad53 0 87.5%,#f1a000 87.5% 95.8%,#e52b2b 95.8%);position:relative;display:grid;place-items:center;flex:0 0 auto}.donut:after{content:"87,5 %";background:#fff;width:91px;height:91px;border-radius:50%;display:grid;place-items:center;font-size:22px;font-weight:900;color:#092d60}.legend{display:grid;gap:14px;font-size:13px;font-weight:650}.legend span{white-space:nowrap}.legend i{width:12px;height:12px;display:inline-block;border-radius:50%;margin-right:7px}.g{background:#08ad53}.o{background:#f1a000}.r{background:#e52b2b}
+.linechart{width:100%;height:164px}.linechart svg{width:100%;height:100%;overflow:visible}.category{display:flex;align-items:center;gap:18px}.category .donut{background:conic-gradient(#0875ed 0 35%,#ff9800 35% 65%,#4ac47a 65% 85%,#a6afb9 85%)}.category .donut:after{content:"24\\AMachines";white-space:pre;text-align:center;line-height:1.25}
+.lower{display:grid;grid-template-columns:1.18fr 1.22fr 1fr;gap:12px;margin-top:12px}.panel-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:9px}.panel-head h3{margin:0}.viewall{border:0;border-radius:6px;background:#0b9d50;color:white;font-size:11px;font-weight:800;padding:6px 10px}.machine-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}.machine{border:1px solid #e1eaf4;border-radius:9px;display:flex;gap:8px;padding:6px;min-width:0}.machine img{width:88px;height:82px;object-fit:cover;border-radius:6px}.machine strong{font-size:12px;display:block;margin:5px 0}.machine small{font-size:10px;color:#64748b}.tag{display:inline-block;border-radius:20px;padding:4px 7px;font-size:10px;font-weight:800;margin-top:7px}.tag.good{background:#d7f6e5;color:#078342}.tag.warn{background:#fff0cf;color:#9a6100}.tag.bad{background:#ffe0e0;color:#c51e28}
+.due-list,.activity-list{display:grid;gap:7px}.due{display:grid;grid-template-columns:48px 1fr auto;gap:8px;align-items:center;border:1px solid #e5edf6;border-radius:8px;padding:6px}.due-date{background:#eef3f9;border-radius:7px;text-align:center;padding:4px;font-weight:900;font-size:16px;line-height:1.1}.due-date small{display:block;font-size:9px}.due-text{font-size:11px;font-weight:650;line-height:1.25}.due-pill{font-size:10px;border-radius:6px;padding:5px 7px;background:#fff0d5;color:#a45d00;font-weight:800;white-space:nowrap}.due-pill.blue{background:#e2efff;color:#075db7}.activity-item{display:flex;gap:9px;font-size:11px;line-height:1.25;border-left:3px solid #1680ee;padding:1px 0 9px 12px;margin-left:7px}.activity-item b{display:block;font-size:11px;margin-bottom:3px}.activity-item small{display:block;color:#63748b;font-size:10px}
+.table-wrap{overflow:auto;background:#fff;border:1px solid var(--line);border-radius:10px}.toolbar{display:flex;gap:8px;margin:12px 0}.search{border:1px solid var(--line);border-radius:7px;padding:10px;flex:1;min-width:180px}.action{border:0;border-radius:7px;background:#0868e8;color:white;font-weight:700;padding:9px 12px}table{width:100%;border-collapse:collapse;font-size:12px}th{background:#edf4fc;text-align:left;padding:11px;color:#173a67}td{padding:11px;border-top:1px solid #e7eef6}.empty{text-align:center;color:#75869b;padding:28px}
+footer{height:42px;background:#061f46;color:#fff;display:flex;align-items:center;justify-content:space-between;padding:0 20px;font-size:11px;gap:10px}footer span{opacity:.95}footer strong{white-space:nowrap}.toast{position:fixed;right:20px;bottom:20px;background:#062c5b;color:white;border-radius:8px;padding:12px 16px;opacity:0;transform:translateY(8px);transition:.2s;z-index:40}.toast.show{opacity:1;transform:none}
+@media(max-width:1250px){.kpis{grid-template-columns:repeat(3,1fr)}.charts{grid-template-columns:1fr 1fr}.charts .category-panel{grid-column:1/-1}.lower{grid-template-columns:1fr 1fr}.lower .activity-panel{grid-column:1/-1}}
+@media(max-width:850px){.sidebar{position:fixed;left:-270px;transition:left .2s}.sidebar.open{left:0;box-shadow:8px 0 25px #00152e66}.main{width:100%}.hamburger{display:block;border:0;background:#edf4fb;color:#092b59;border-radius:7px;padding:8px 10px}.topbar{height:82px;padding:8px 12px}.top-brand h1{font-size:22px}.top-brand p{font-size:11px}.top-actions{gap:9px}.status,.date{display:none}.hero{height:165px}.hero-title strong{font-size:32px}.hero-title b{font-size:18px}.charts,.lower{grid-template-columns:1fr}.charts .category-panel,.lower .activity-panel{grid-column:auto}}
+@media(max-width:540px){.topbar{gap:8px}.top-brand h1{font-size:16px}.top-brand p{font-size:9px;max-width:200px}.profile{font-size:20px;padding-left:8px}.profile span{font-size:11px}.profile small{font-size:9px}.bell{font-size:20px}.hero{height:140px;padding:18px}.hero-title strong{font-size:26px}.hero-title b{font-size:15px}.hero-caption{font-size:8px;right:10px}.content{padding:9px}.kpis{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.kpi{height:100px;grid-template-columns:36px 1fr;padding:9px}.kpi .ico{font-size:25px}.kpi strong{font-size:23px}.kpi label{font-size:12px}.chart-area{gap:12px}.donut{width:120px;height:120px}.donut:after{width:74px;height:74px;font-size:17px}.machine img{width:68px;height:72px}.machine-grid{gap:6px}.machine strong{font-size:10px}.due{grid-template-columns:42px 1fr}.due-pill{grid-column:2;justify-self:start}.category{justify-content:center}footer{height:auto;min-height:42px;flex-wrap:wrap;padding:9px;font-size:9px}footer span{display:none}}
+
+.status.firebase-error{color:#c51e28}.status.firebase-error i{background:#e32626}
+
+
+/* Écran de connexion ACTI-FORAGE – reproduction de la maquette fournie */
+[hidden]{display:none!important}
+.login-screen{min-height:100vh;width:100%;display:flex;align-items:center;justify-content:center;padding:28px 16px 18px;background:linear-gradient(#06234a20,#061a38a6),url('assets/hero-mine.jpg') center/cover fixed;position:relative;overflow:auto}
+.login-card{width:min(720px,100%);position:relative;isolation:isolate;overflow:hidden;border:2px solid rgba(255,255,255,.92);border-radius:28px;background:rgba(255,255,255,.94);backdrop-filter:blur(13px);box-shadow:0 24px 70px #00142c80;padding:30px 46px 36px;text-align:center}
+.login-brand{height:150px;display:flex;align-items:center;justify-content:center}.login-brand img{width:min(390px,82%);height:140px;object-fit:contain}
+.login-company{font-size:clamp(25px,4vw,37px);font-weight:900;letter-spacing:.4px;color:#082b58;margin-top:-4px}.login-tagline{font-size:13px;font-weight:900;letter-spacing:1.1px;color:#d88900;margin-top:2px}.login-location{font-size:clamp(14px,2vw,19px);color:#14233d;margin:13px 0 22px}.login-divider{height:1px;background:#b9c7d9;margin:0 12px 22px}.login-card h1{font-size:clamp(24px,3.5vw,34px);margin:0;color:#082b58;font-weight:850}.login-card h1 span{display:inline-block;background:linear-gradient(135deg,#ff9d12,#ed7600);color:#fff;padding:5px 15px;border-radius:12px;margin-left:5px}.login-subtitle{font-size:clamp(14px,2vw,19px);color:#263d5e;margin:9px 0 28px}.login-field{height:68px;display:flex;align-items:center;gap:16px;border:2px solid #c5cedb;border-radius:17px;background:#ffffffd9;margin:14px 0;padding:0 20px;text-align:left}.login-field:focus-within{border-color:#1767c8;box-shadow:0 0 0 3px #1767c81a}.field-icon{font-size:29px;color:#17233a;width:34px;text-align:center}.login-field input{flex:1;min-width:0;border:0;outline:0;background:transparent;font-size:19px;color:#152744}.login-field input::placeholder{color:#7b7d84}.password-toggle{border:0;background:transparent;color:#1a2942;font-size:27px;padding:5px}.login-options{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:22px 0 24px;font-size:16px}.login-options label{display:flex;align-items:center;gap:10px;color:#14233d}.login-options input{width:21px;height:21px;accent-color:#1762b6}.login-options button{border:0;background:transparent;color:#063eb5;font-weight:800;font-size:16px}.login-submit{width:100%;height:70px;border:0;border-radius:17px;background:linear-gradient(180deg,#078b24,#006316);color:white;font-size:25px;font-weight:850;box-shadow:0 4px 0 #004c12,0 8px 18px #00651c35;display:flex;align-items:center;justify-content:center;gap:24px}.login-submit span{font-size:35px}.login-submit:disabled{opacity:.65;cursor:wait}.login-message{min-height:18px;margin:12px 0 0;font-size:12px;color:#64748b}.login-message.error{color:#c51e28;font-weight:700}.login-message.success{color:#087e3e;font-weight:700}.login-shortcuts{display:grid;grid-template-columns:repeat(4,1fr);gap:13px;margin:32px -8px 0}.login-shortcuts div{min-height:112px;border:1.5px solid #cbd5e1;border-radius:20px;background:#ffffffc9;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;color:#102b50;font-size:15px;font-weight:800}.login-shortcuts b{font-size:35px;color:#08704a}.login-corner{position:absolute;z-index:-1;right:-2px;top:-2px;width:120px;height:120px;background:linear-gradient(135deg,#ffae16,#f18b00);clip-path:polygon(100% 0,100% 100%,0 0)}.login-corner:after{content:'';position:absolute;left:0;bottom:0;width:100%;height:100%;background:transparent}.login-card:after{content:'';position:absolute;z-index:-1;left:-55px;bottom:-68px;width:175px;height:120px;background:linear-gradient(135deg,#087b32 0 45%,#ff9e08 46% 72%,transparent 73%);transform:rotate(-7deg)}.login-copyright{text-align:center;color:#fff;text-shadow:0 2px 5px #00142c;font-size:15px;font-weight:700;line-height:1.55;margin:18px 0 0;position:absolute;bottom:12px;left:10px;right:10px}.login-screen{padding-bottom:72px}
+@media(max-width:600px){.login-screen{padding:18px 12px 72px;background-attachment:scroll}.login-card{padding:20px 18px 25px;border-radius:22px}.login-brand{height:112px}.login-brand img{height:105px;width:88%}.login-tagline{font-size:10px}.login-location{font-size:13px;margin:10px 0 17px}.login-divider{margin-bottom:17px}.login-subtitle{margin-bottom:18px}.login-field{height:58px;padding:0 12px;gap:9px;border-radius:13px}.login-field input{font-size:15px}.field-icon{font-size:24px;width:27px}.login-options{font-size:12px;margin:16px 0}.login-options button{font-size:12px}.login-submit{height:59px;font-size:21px}.login-shortcuts{gap:7px;margin:25px 0 0}.login-shortcuts div{min-height:88px;border-radius:13px;font-size:11px}.login-shortcuts b{font-size:27px}.login-copyright{font-size:12px}}
+@media(max-width:370px){.login-shortcuts{grid-template-columns:repeat(2,1fr)}.login-card h1 span{margin:5px 0 0}}
+
+/* Installation PWA */
+.install-app-btn{width:100%;min-height:52px;margin-top:14px;border:2px solid #087b32;border-radius:14px;background:linear-gradient(180deg,#fff,#f0faf3);color:#08652d;font-size:17px;font-weight:850;display:flex;align-items:center;justify-content:center;gap:12px;box-shadow:0 4px 12px #00651c18}
+.install-app-btn span{font-size:22px}.install-app-btn:active,.install-app-top:active{transform:translateY(1px)}
+.install-app-top{border:1px solid #c9d8ea;border-radius:10px;padding:9px 12px;background:#eef5fc;color:#092b59;font-weight:800;font-size:12px;white-space:nowrap}
+@media(max-width:850px){.install-app-top{display:none}}
+@media(max-width:600px){.install-app-btn{min-height:48px;font-size:15px;margin-top:12px}}
+
+
+/* V1.0.6 – Ajustement de l'écran de connexion pour les écrans d'ordinateur */
+.login-screen{
+  min-height:100vh;
+  min-height:100svh;
+  height:auto;
+  overflow-y:auto;
+  overflow-x:hidden;
+  flex-direction:column;
+  justify-content:center;
+  gap:10px;
+  padding:18px 16px 14px;
+  background-attachment:scroll;
+}
+.login-card{
+  width:min(650px,100%);
+  padding:22px 38px 26px;
+  border-radius:24px;
+}
+.login-brand{height:105px}
+.login-brand img{height:98px;width:min(340px,82%)}
+.login-company{font-size:clamp(25px,3vw,32px)}
+.login-location{margin:8px 0 14px;font-size:16px}
+.login-divider{margin:0 10px 15px}
+.login-card h1{font-size:clamp(24px,2.8vw,30px)}
+.login-subtitle{font-size:16px;margin:7px 0 17px}
+.login-field{height:58px;margin:10px 0;padding:0 16px}
+.login-options{margin:14px 0 16px}
+.login-submit{height:58px}
+.login-shortcuts{margin:18px 0 0;gap:10px}
+.login-shortcuts div{min-height:78px}
+.login-copyright{
+  position:static;
+  inset:auto;
+  margin:0;
+  padding:0 8px;
+  font-size:13px;
+}
+@media(max-height:900px) and (min-width:601px){
+  .login-screen{justify-content:flex-start;padding-top:12px}
+  .login-card{padding-top:16px;padding-bottom:18px}
+  .login-brand{height:82px}
+  .login-brand img{height:78px}
+  .login-location{margin:6px 0 10px}
+  .login-divider{margin-bottom:11px}
+  .login-subtitle{margin-bottom:12px}
+  .login-field{height:52px;margin:8px 0}
+  .login-options{margin:10px 0 12px}
+  .login-submit{height:52px}
+  .login-shortcuts{margin-top:12px}
+  .login-shortcuts div{min-height:66px}
+}
+@media(max-width:600px){
+  .login-screen{min-height:100svh;height:auto;justify-content:flex-start;gap:9px;padding:12px 10px 12px}
+  .login-card{width:100%;padding:16px 16px 20px}
+  .login-brand{height:90px}
+  .login-brand img{height:86px;width:88%}
+  .login-location{margin:8px 0 12px}
+  .login-divider{margin-bottom:13px}
+  .login-subtitle{margin:7px 0 14px}
+  .login-shortcuts{margin-top:16px}
+  .login-copyright{font-size:11px}
+}
+@media(max-width:370px){
+  .login-card{padding:14px 12px 17px}
+  .login-company{font-size:23px}
+  .login-location{font-size:12px}
+  .login-card h1{font-size:22px}
+}
+
+
+/* V1.0.7 – Optimisation mobile dédiée (téléphones Android/iPhone) */
+@media (max-width: 600px) {
+  html, body {
+    width: 100%;
+    min-width: 0;
+    overflow-x: hidden;
+  }
+  .login-screen {
+    box-sizing: border-box;
+    width: 100%;
+    min-height: 100vh;
+    min-height: 100svh;
+    height: auto;
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    padding: max(12px, env(safe-area-inset-top)) 10px
+             max(14px, env(safe-area-inset-bottom));
+    gap: 10px;
+    overflow-x: hidden;
+    overflow-y: auto;
+    background-position: center center;
+    background-size: cover;
+  }
+  .login-card {
+    box-sizing: border-box;
+    width: 100%;
+    max-width: 460px;
+    min-width: 0;
+    margin: 0 auto;
+    padding: 16px 15px 18px;
+    border-radius: 20px;
+  }
+  .login-brand {
+    height: 72px;
+    margin-bottom: 4px;
+  }
+  .login-brand img {
+    display: block;
+    max-width: 82%;
+    width: auto;
+    height: 68px;
+    object-fit: contain;
+    margin: 0 auto;
+  }
+  .login-company {
+    font-size: clamp(20px, 6vw, 26px);
+    line-height: 1.15;
+    text-align: center;
+    overflow-wrap: anywhere;
+  }
+  .login-location {
+    margin: 6px 0 10px;
+    font-size: 12px;
+    line-height: 1.35;
+    text-align: center;
+  }
+  .login-divider {
+    margin: 0 4px 12px;
+  }
+  .login-card h1 {
+    font-size: clamp(20px, 5.8vw, 25px);
+    line-height: 1.2;
+    text-align: center;
+  }
+  .login-subtitle {
+    margin: 6px 0 12px;
+    font-size: 13px;
+    line-height: 1.35;
+    text-align: center;
+  }
+  .login-field {
+    box-sizing: border-box;
+    width: 100%;
+    min-width: 0;
+    height: 50px;
+    margin: 8px 0;
+    padding: 0 12px;
+    gap: 9px;
+  }
+  .login-field input {
+    min-width: 0;
+    width: 100%;
+    font-size: 14px;
+  }
+  .login-options {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin: 10px 0 12px;
+    font-size: 12px;
+  }
+  .login-submit {
+    width: 100%;
+    min-height: 50px;
+    height: auto;
+    padding: 11px 12px;
+    font-size: 16px;
+  }
+  .login-shortcuts {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    margin: 13px 0 0;
+  }
+  .login-shortcuts > * {
+    box-sizing: border-box;
+    min-width: 0;
+    min-height: 62px;
+    padding: 8px 5px;
+    font-size: 12px;
+    overflow-wrap: anywhere;
+  }
+  .login-copyright {
+    width: 100%;
+    max-width: 460px;
+    box-sizing: border-box;
+    margin: 0 auto;
+    padding: 0 8px;
+    font-size: 10px;
+    line-height: 1.35;
+    text-align: center;
+  }
+}
+@media (max-width: 380px) {
+  .login-screen { padding-left: 7px; padding-right: 7px; }
+  .login-card { padding: 13px 11px 15px; border-radius: 17px; }
+  .login-brand { height: 62px; }
+  .login-brand img { height: 58px; }
+  .login-company { font-size: 20px; }
+  .login-location { font-size: 11px; }
+  .login-card h1 { font-size: 20px; }
+  .login-subtitle { font-size: 12px; }
+  .login-field { height: 47px; }
+  .login-options { font-size: 11px; }
+  .login-submit { min-height: 48px; font-size: 15px; }
+  .login-shortcuts > * { min-height: 58px; font-size: 11px; }
+}
+@media (max-height: 720px) and (max-width: 600px) {
+  .login-screen { justify-content: flex-start; }
+  .login-card { padding-top: 11px; padding-bottom: 13px; }
+  .login-brand { height: 54px; }
+  .login-brand img { height: 50px; }
+  .login-location { margin-top: 4px; margin-bottom: 7px; }
+  .login-divider { margin-bottom: 8px; }
+  .login-subtitle { margin-bottom: 8px; }
+  .login-field { height: 44px; margin: 6px 0; }
+  .login-options { margin: 7px 0 9px; }
+  .login-shortcuts { margin-top: 9px; }
+}
