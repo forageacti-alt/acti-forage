@@ -109,3 +109,14 @@ V1.1.0 – PANNES ET ORDRES DE TRAVAIL CONNECTÉS À FIRESTORE
 - La numérotation utilise la collection "counters" (documents "breakdowns" et "workorders"), créée automatiquement.
 - Les règles firestore.rules ont changé : REDÉPLOYER (firebase deploy --only firestore:rules).
 - Limite connue : déclarer une panne ne change pas encore l'état de la machine dans le parc (à relier à l'étape suivante).
+
+
+V1.2.0 – PARAMÈTRES DU SYSTÈME (gestion des utilisateurs)
+- Seul le PREMIER ADMINISTRATEUR se crée à la main dans Firestore (users/<UID> avec role = admin). Voir les étapes ci-dessus.
+- Tous les autres comptes se créent dans le menu « Paramètres du système » (réservé à l'admin) : nom, e-mail, mot de passe initial, rôle.
+  Le compte est créé dans Firebase Authentication ET dans Firestore (users/<UID>) en une seule action ; l'admin reste connecté.
+- Dans la même page : changer le rôle, désactiver/réactiver un compte (un compte désactivé ne peut plus entrer), envoyer un e-mail de réinitialisation du mot de passe.
+- Un admin ne peut pas se désactiver, changer son propre rôle ni supprimer son profil (garde-fou aussi dans firestore.rules).
+- Le profil du premier admin se complète automatiquement (e-mail, nom) à sa première connexion.
+- Prérequis : Authentication > Méthode de connexion > E-mail/Mot de passe activé.
+- Les règles ont changé : REDÉPLOYER firestore.rules.

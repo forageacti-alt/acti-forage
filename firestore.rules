@@ -14,9 +14,18 @@ service cloud.firestore {
     function isStaff()   { return signedIn() && role() in ["admin", "manager", "technician"]; }
 
     // Profils : chacun lit le sien ; seul un administrateur crée/modifie les rôles.
+    // Seul le premier admin est créé à la main ; les autres comptes sont gérés dans Paramètres du système.
     match /users/{uid} {
       allow read: if signedIn() && (request.auth.uid == uid || isAdmin());
-      allow write: if isAdmin();
+      allow create: if isAdmin() && validUser(request.resource.data);
+      allow update: if isAdmin() && validUser(request.resource.data)
+        && (request.auth.uid != uid || (request.resource.data.role == "admin" && request.resource.data.get("active", true) != false));
+      allow delete: if isAdmin() && request.auth.uid != uid;
+    }
+    function validUser(d) {
+      return d.role in ["admin", "manager", "technician"]
+        && d.get("active", true) is bool
+        && d.get("email", "") is string && d.get("displayName", "") is string;
     }
 
     // Parc machines : lecture pour le personnel, écriture responsable/admin, suppression admin.

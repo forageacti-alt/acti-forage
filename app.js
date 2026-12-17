@@ -51,7 +51,7 @@ operators:["Opérateurs","Conducteurs et affectations des machines.",["Nom","Mac
 reports:["Rapports","Indicateurs de performance et états imprimables.",["Rapport","Période","Statut"],[["Disponibilité du parc","Mensuelle","À générer"],["Coûts de maintenance","Mensuelle","À générer"]]],
 admin:["Administration","Gestion des comptes, rôles et paramètres.",["Profil","Droits principaux"],[["Administrateur","Accès complet"],["Responsable maintenance","Gestion du parc et des interventions"],["Technicien","Ordres de travail et pannes"]]]
 };
-function render(page="dashboard"){if(currentRole&&!canPage(page))page="dashboard";currentPage=page;document.querySelectorAll(".nav").forEach(b=>b.classList.toggle("active",b.dataset.page===page));if(page==="dashboard"){content.innerHTML=dashboard();return}if(page==="equipment"){renderEquipment();return}if(CRUD[page]){renderCrud(page);return}let p=data[page]||data.equipment;let rows=p[3].length?p[3].map(r=>`<tr>${r.map(v=>`<td>${esc(v)}</td>`).join("")}</tr>`).join(""):`<tr><td class="empty" colspan="${p[2].length}">Aucune donnée enregistrée pour le moment.</td></tr>`;content.innerHTML=`<div class="panel-head"><div><h2>${p[0]}</h2><small>${p[1]}</small></div></div><div class="toolbar"><input class="search" id="search" placeholder="Rechercher…"><button class="action" data-action="add">+ Ajouter</button><button class="action" data-action="export">Exporter</button></div><div class="table-wrap"><table id="table"><thead><tr>${p[2].map(h=>`<th>${h}</th>`).join("")}</tr></thead><tbody>${rows}</tbody></table></div>`;document.getElementById("search").addEventListener("input",e=>document.querySelectorAll("#table tbody tr").forEach(r=>r.hidden=!r.textContent.toLowerCase().includes(e.target.value.toLowerCase())))}
+function render(page="dashboard"){if(currentRole&&!canPage(page))page="dashboard";currentPage=page;document.querySelectorAll(".nav").forEach(b=>b.classList.toggle("active",b.dataset.page===page));if(page==="dashboard"){content.innerHTML=dashboard();return}if(page==="equipment"){renderEquipment();return}if(page==="admin"){renderSettings();return}if(CRUD[page]){renderCrud(page);return}let p=data[page]||data.equipment;let rows=p[3].length?p[3].map(r=>`<tr>${r.map(v=>`<td>${esc(v)}</td>`).join("")}</tr>`).join(""):`<tr><td class="empty" colspan="${p[2].length}">Aucune donnée enregistrée pour le moment.</td></tr>`;content.innerHTML=`<div class="panel-head"><div><h2>${p[0]}</h2><small>${p[1]}</small></div></div><div class="toolbar"><input class="search" id="search" placeholder="Rechercher…"><button class="action" data-action="add">+ Ajouter</button><button class="action" data-action="export">Exporter</button></div><div class="table-wrap"><table id="table"><thead><tr>${p[2].map(h=>`<th>${h}</th>`).join("")}</tr></thead><tbody>${rows}</tbody></table></div>`;document.getElementById("search").addEventListener("input",e=>document.querySelectorAll("#table tbody tr").forEach(r=>r.hidden=!r.textContent.toLowerCase().includes(e.target.value.toLowerCase())))}
 document.addEventListener("click",e=>{let nav=e.target.closest("[data-page]");if(nav){render(nav.dataset.page);document.getElementById("sidebar").classList.remove("open")}let a=e.target.closest("[data-action]")?.dataset.action;if(a==="add")notify("Le formulaire de saisie sera activé dans la prochaine étape.");if(a==="export")notify("L'export sera activé après connexion à la base de données.");});
 document.getElementById("hamburger").addEventListener("click",()=>document.getElementById("sidebar").classList.toggle("open"));
 document.getElementById("notifications").addEventListener("click",()=>notify("3 notifications de démonstration."));
@@ -94,10 +94,15 @@ const loginButton=loginForm.querySelector('button[type="submit"]');
 function loginFeedback(message,type=""){loginMessage.textContent=message;loginMessage.className="login-message "+type;}
 async function showApplication(user){
  loginFeedback("Vérification du profil…");
- let role=null,readError=null;
- try{const snap=await window.ACTI_FIREBASE.db.collection("users").doc(user.uid).get();role=snap.exists?snap.data().role:null;}
+ let role=null,readError=null,profileData=null;
+ try{const snap=await window.ACTI_FIREBASE.db.collection("users").doc(user.uid).get();profileData=snap.exists?snap.data():null;role=profileData?profileData.role:null;}
  catch(err){console.error(err);readError=err;}
  if(!window.ACTI_FIREBASE.auth.currentUser)return; // déconnecté pendant la vérification
+ if(profileData&&profileData.active===false){
+  await window.ACTI_FIREBASE.auth.signOut().catch(()=>{});
+  loginFeedback("Ce compte est désactivé. Contactez l'administrateur ACTI-FORAGE.","error");
+  return;
+ }
  if(!ROLES[role]){
   await window.ACTI_FIREBASE.auth.signOut().catch(()=>{});
   loginFeedback(readError?(readError.code==="permission-denied"?"Lecture du profil refusée : les règles Firestore ne sont pas à jour. Déployez firestore.rules.":"Impossible de lire le profil ("+(readError.code||readError.message)+"). Vérifiez que Firestore est créé et la connexion."):"Votre compte n'a pas de rôle attribué. Contactez l'administrateur ACTI-FORAGE (UID : "+user.uid+").","error");
@@ -108,10 +113,14 @@ async function showApplication(user){
  loginMessage.textContent="";
  loginScreen.hidden=true;application.hidden=false;
  const profile=document.querySelector(".profile");
- if(profile){profile.innerHTML='◉ <span><b></b><small></small></span>';profile.querySelector("b").textContent=user.displayName||user.email||"Utilisateur";profile.querySelector("small").textContent=ROLES[role]+" · Se déconnecter";}
- startParc();startCruds();render();
+ if(profile){profile.innerHTML='◉ <span><b></b><small></small></span>';profile.querySelector("b").textContent=(profileData&&profileData.displayName)||user.displayName||user.email||"Utilisateur";profile.querySelector("small").textContent=ROLES[role]+" · Se déconnecter";}
+ startParc();startCruds();startSettings();
+ if(role==="admin"&&profileData&&(!profileData.email||!profileData.displayName)){ // le premier admin créé à la main complète son profil
+  window.ACTI_FIREBASE.db.collection("users").doc(user.uid).update({email:profileData.email||user.email||"",displayName:profileData.displayName||user.displayName||"Administrateur"}).catch(()=>{});
+ }
+ render();
 }
-function showLogin(){stopParc();stopCruds();currentRole=null;document.querySelectorAll(".nav").forEach(b=>b.hidden=false);application.hidden=true;loginScreen.hidden=false;content.innerHTML="";document.getElementById("sidebar").classList.remove("open");document.getElementById("login-password").value="";}
+function showLogin(){stopParc();stopSettings();stopCruds();currentRole=null;document.querySelectorAll(".nav").forEach(b=>b.hidden=false);application.hidden=true;loginScreen.hidden=false;content.innerHTML="";document.getElementById("sidebar").classList.remove("open");document.getElementById("login-password").value="";}
 document.querySelector(".profile").addEventListener("click",async()=>{if(!window.ACTI_FIREBASE||!window.ACTI_FIREBASE.auth.currentUser)return;if(!confirm("Se déconnecter de GMAO PRO ?"))return;try{await window.ACTI_FIREBASE.auth.signOut();loginFeedback("Vous avez été déconnecté.","success");}catch(err){notify("Déconnexion impossible : "+firebaseErrorMessage(err));}});
 document.getElementById("toggle-password").addEventListener("click",()=>{const field=document.getElementById("login-password");const show=field.type==="password";field.type=show?"text":"password";document.getElementById("toggle-password").setAttribute("aria-label",show?"Masquer le mot de passe":"Afficher le mot de passe");});
 document.getElementById("forgot-password").addEventListener("click",async()=>{const email=document.getElementById("login-email").value.trim();if(!email){loginFeedback("Saisissez votre adresse e-mail pour recevoir le lien de réinitialisation.","error");return;}try{if(!window.ACTI_FIREBASE)throw new Error("Firebase n'est pas disponible. Vérifiez la connexion Internet et la configuration.");await window.ACTI_FIREBASE.auth.sendPasswordResetEmail(email);loginFeedback("Un lien de réinitialisation a été envoyé si ce compte existe.","success");}catch(err){loginFeedback(firebaseErrorMessage(err),"error");}});
