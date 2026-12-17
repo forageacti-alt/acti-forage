@@ -1,0 +1,142 @@
+// Modules Pannes et Ordres de travail : Cloud Firestore, numérotation automatique, droits par rôle.
+const TAGS={"Résolue":"good","Terminé":"good","Basse":"good","En cours":"warn","Moyenne":"warn","Haute":"bad","Critique":"bad","Annulé":"","Déclarée":"bad","À diagnostiquer":"warn","Planifié":""};
+const today=()=>new Date().toISOString().slice(0,10);
+const fmtDate=v=>v&&/^\d{4}-\d{2}-\d{2}$/.test(v)?v.split("-").reverse().join("/"):(v||"—");
+const parcCodes=()=>parc.map(e=>e.code);
+const CRUD={
+ breakdowns:{
+  collection:"breakdowns",counter:"breakdowns",prefix:"PAN",title:"Pannes",sub:"Déclarations, diagnostics et résolution des incidents.",noun:"panne",
+  statusField:"statut",statuses:["Déclarée","À diagnostiquer","En cours","Résolue"],
+  create:["admin","manager","technician"],edit:["admin","manager","technician"],del:["admin"],
+  fields:[
+   {k:"machine",l:"Machine *",t:"select",opts:parcCodes,req:true},
+   {k:"incident",l:"Incident *",t:"text",req:true,max:150,wide:true},
+   {k:"priorite",l:"Priorité *",t:"select",opts:["Basse","Moyenne","Haute","Critique"],def:"Moyenne"},
+   {k:"statut",l:"Statut *",t:"select",opts:["Déclarée","À diagnostiquer","En cours","Résolue"],def:"Déclarée"},
+   {k:"dateDeclaration",l:"Date de déclaration",t:"date",def:today},
+   {k:"diagnostic",l:"Diagnostic / cause",t:"textarea",max:500,wide:true},
+   {k:"notes",l:"Notes",t:"textarea",max:500,wide:true}],
+  cols:[["ref","Référence"],["machine","Machine"],["incident","Incident"],["priorite","Priorité",1],["dateDeclaration","Date",0,fmtDate],["statut","Statut",1]]
+ },
+ workorders:{
+  collection:"workorders",counter:"workorders",prefix:"OT",title:"Ordres de travail",sub:"Création et suivi des travaux de maintenance.",noun:"ordre de travail",
+  statusField:"statut",statuses:["Planifié","En cours","Terminé","Annulé"],
+  create:["admin","manager"],edit:["admin","manager","technician"],del:["admin"],
+  techFields:["statut","notes"], // un technicien ne modifie que ces champs
+  fields:[
+   {k:"machine",l:"Machine *",t:"select",opts:parcCodes,req:true},
+   {k:"travail",l:"Travail à réaliser *",t:"text",req:true,max:150,wide:true},
+   {k:"type",l:"Type",t:"select",opts:["Préventive","Corrective","Inspection"],def:"Préventive"},
+   {k:"priorite",l:"Priorité",t:"select",opts:["Basse","Moyenne","Haute","Critique"],def:"Moyenne"},
+   {k:"responsable",l:"Responsable",t:"text",max:80},
+   {k:"dateEcheance",l:"Échéance",t:"date"},
+   {k:"statut",l:"Statut *",t:"select",opts:["Planifié","En cours","Terminé","Annulé"],def:"Planifié"},
+   {k:"notes",l:"Notes",t:"textarea",max:500,wide:true}],
+  cols:[["ref","Référence"],["machine","Machine"],["travail","Travail"],["responsable","Responsable"],["dateEcheance","Échéance",0,fmtDate],["priorite","Priorité",1],["statut","Statut",1]]
+ }
+};
+const crudState={};Object.keys(CRUD).forEach(k=>crudState[k]={items:[],unsub:null,error:"",filter:""});
+const crudCan=(k,a)=>CRUD[k][a].includes(currentRole);
+
+function startCruds(){
+  stopCruds();
+  Object.keys(CRUD).forEach(k=>{
+    const st=crudState[k];
+    st.unsub=window.ACTI_FIREBASE.db.collection(CRUD[k].collection).orderBy("ref","desc").onSnapshot(snap=>{
+      st.items=snap.docs.map(d=>({id:d.id,...d.data()}));st.error="";if(currentPage===k)render(k);
+    },err=>{
+      console.error("Firestore "+k+":",err);
+      st.error=err.code==="permission-denied"?"Accès refusé par les règles Firestore. Déployez les règles à jour et vérifiez votre rôle.":"Lecture impossible : "+(err.message||err.code);
+      if(currentPage===k)render(k);
+    });
+  });
+}
+function stopCruds(){Object.keys(CRUD).forEach(k=>{const st=crudState[k];if(st.unsub){st.unsub();st.unsub=null;}st.items=[];st.error="";st.filter="";});}
+
+function renderCrud(k){
+  const c=CRUD[k],st=crudState[k],canC=crudCan(k,"create"),canE=crudCan(k,"edit"),canD=crudCan(k,"del");
+  const list=st.filter?st.items.filter(i=>i[c.statusField]===st.filter):st.items;
+  const cell=(i,col)=>{const raw=i[col[0]],v=col[3]?col[3](raw):raw;return col[2]?`<td><span class="tag ${TAGS[raw]??""}">${esc(v)}</span></td>`:`<td>${col[0]==="ref"?"<b>"+esc(v)+"</b>":esc(v)}</td>`;};
+  const showAct=canE||canD,ncols=c.cols.length+(showAct?1:0);
+  const rows=list.map(i=>`<tr>${c.cols.map(col=>cell(i,col)).join("")}${showAct?`<td class="row-actions">${canE?`<button type="button" class="mini" data-crud-edit="${k}" data-id="${esc(i.id)}">Modifier</button>`:""}${canD?`<button type="button" class="mini danger" data-crud-del="${k}" data-id="${esc(i.id)}">Supprimer</button>`:""}</td>`:""}</tr>`).join("");
+  const body=st.error?`<tr><td class="empty" colspan="${ncols}">${esc(st.error)}</td></tr>`:rows||`<tr><td class="empty" colspan="${ncols}">Aucun enregistrement${st.filter?" pour ce statut":""}.${canC&&!st.filter?" Cliquez sur « + Ajouter ».":""}</td></tr>`;
+  content.innerHTML=`<div class="panel-head"><div><h2>${c.title}</h2><small>${c.sub} (${st.items.length})</small></div></div><div class="toolbar"><input class="search" id="search" placeholder="Rechercher…"><select class="action filter" id="crud-filter" aria-label="Filtrer par statut"><option value="">Tous les statuts</option>${c.statuses.map(s=>`<option${s===st.filter?" selected":""}>${esc(s)}</option>`).join("")}</select>${canC?`<button class="action" type="button" data-crud-add="${k}">+ Ajouter</button>`:""}<button class="action" type="button" data-crud-export="${k}">Exporter (CSV)</button></div><div class="table-wrap"><table id="table"><thead><tr>${c.cols.map(x=>`<th>${x[1]}</th>`).join("")}${showAct?"<th>Actions</th>":""}</tr></thead><tbody>${body}</tbody></table></div>`;
+  document.getElementById("search").addEventListener("input",e=>document.querySelectorAll("#table tbody tr").forEach(r=>r.hidden=!r.textContent.toLowerCase().includes(e.target.value.toLowerCase())));
+  document.getElementById("crud-filter").addEventListener("change",e=>{st.filter=e.target.value;render(k);});
+}
+
+function exportCrud(k){
+  const c=CRUD[k],items=crudState[k].items;
+  if(!items.length){notify("Rien à exporter.");return;}
+  const cols=[["ref","Référence"]].concat(c.fields.map(f=>[f.k,f.l.replace(" *","")]));
+  const q=v=>'"'+String(v??"").replace(/"/g,'""')+'"';
+  const csv="\ufeff"+[cols.map(x=>q(x[1])).join(";")].concat(items.map(i=>cols.map(x=>q(i[x[0]])).join(";"))).join("\r\n");
+  const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"}));
+  a.download=k+"-"+today()+".csv";document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+}
+
+async function nextRef(k){
+  const c=CRUD[k],db=window.ACTI_FIREBASE.db,ref=db.collection("counters").doc(c.counter);
+  const year=new Date().getFullYear();
+  const n=await db.runTransaction(async tx=>{
+    const s=await tx.get(ref);const cur=s.exists?(s.data().n||0):0;
+    tx.set(ref,{n:cur+1});return cur+1;
+  });
+  return `${c.prefix}-${year}-${String(n).padStart(4,"0")}`;
+}
+
+function openCrudForm(k,id){
+  const c=CRUD[k],it=id?crudState[k].items.find(x=>x.id===id):null;
+  if(id&&!it)return;
+  const techOnly=!!it&&currentRole==="technician"&&!!c.techFields;
+  const val=f=>it?it[f.k]??"":(typeof f.def==="function"?f.def():f.def??"");
+  const field=f=>{
+    const dis=techOnly&&!c.techFields.includes(f.k)?" disabled":"";
+    const v=val(f);
+    let inner;
+    if(f.t==="select"){let o=typeof f.opts==="function"?f.opts():f.opts;if(v&&!o.includes(v))o=[v].concat(o);
+      inner=`<select name="${f.k}"${dis}>${f.req&&!v?'<option value="">— choisir —</option>':""}${o.map(x=>`<option${x===v?" selected":""}>${esc(x)}</option>`).join("")}</select>`;}
+    else if(f.t==="textarea")inner=`<textarea name="${f.k}" rows="2" maxlength="${f.max||500}"${dis}>${esc(v)}</textarea>`;
+    else inner=`<input name="${f.k}" type="${f.t}" value="${esc(v)}"${f.max?` maxlength="${f.max}"`:""}${dis}>`;
+    return `<label class="${f.wide?"wide":""}">${f.l}${inner}</label>`;
+  };
+  const m=document.createElement("div");m.className="modal-back";m.id="eq-modal";
+  m.innerHTML=`<form class="modal" novalidate><h3>${it?"Modifier – "+esc(it.ref):"Nouveau : "+c.noun}</h3><div class="form-grid">${c.fields.map(field).join("")}</div><p class="form-error" id="eq-error" role="alert"></p><div class="modal-actions"><button type="button" class="action ghost" data-eq-cancel>Annuler</button><button type="submit" class="action">Enregistrer</button></div></form>`;
+  document.body.appendChild(m);
+  const form=m.querySelector("form"),err=m.querySelector("#eq-error");
+  m.addEventListener("click",ev=>{if(ev.target===m||ev.target.closest("[data-eq-cancel]"))m.remove();});
+  form.addEventListener("submit",async ev=>{
+    ev.preventDefault();
+    const d={};
+    for(const f of c.fields){
+      if(techOnly&&!c.techFields.includes(f.k))continue;
+      const raw=form.elements[f.k];d[f.k]=(raw.value||"").trim();
+      if(f.req&&!d[f.k]){err.textContent="Champ obligatoire : "+f.l.replace(" *","")+".";return;}
+    }
+    d.updatedAt=firebase.firestore.FieldValue.serverTimestamp();
+    d.updatedBy=(window.ACTI_FIREBASE.auth.currentUser||{}).email||"";
+    const btn=form.querySelector('[type="submit"]');btn.disabled=true;err.textContent="";
+    try{
+      const db=window.ACTI_FIREBASE.db;
+      if(it)await db.collection(c.collection).doc(it.id).update(d);
+      else{const ref=await nextRef(k);d.ref=ref;d.createdAt=d.updatedAt;d.createdBy=d.updatedBy;await db.collection(c.collection).doc(ref).set(d);}
+      m.remove();notify(it?"Modification enregistrée.":"Enregistré.");
+    }catch(ex){console.error(ex);err.textContent=ex.code==="permission-denied"?"Action refusée : droits insuffisants.":"Enregistrement impossible : "+(ex.message||ex.code);btn.disabled=false;}
+  });
+  const first=form.querySelector("input:not([disabled]),select:not([disabled]),textarea:not([disabled])");if(first)first.focus();
+}
+
+async function deleteCrud(k,id){
+  const it=crudState[k].items.find(x=>x.id===id);if(!it)return;
+  if(!confirm("Supprimer définitivement "+it.ref+" ?"))return;
+  try{await window.ACTI_FIREBASE.db.collection(CRUD[k].collection).doc(id).delete();notify("Supprimé.");}
+  catch(ex){console.error(ex);notify(ex.code==="permission-denied"?"Suppression refusée : droits insuffisants.":"Suppression impossible.");}
+}
+
+document.addEventListener("click",ev=>{
+  let b;
+  if(b=ev.target.closest("[data-crud-add]")){if(crudCan(b.dataset.crudAdd,"create"))openCrudForm(b.dataset.crudAdd);}
+  else if(b=ev.target.closest("[data-crud-edit]")){if(crudCan(b.dataset.crudEdit,"edit"))openCrudForm(b.dataset.crudEdit,b.dataset.id);}
+  else if(b=ev.target.closest("[data-crud-del]")){if(crudCan(b.dataset.crudDel,"del"))deleteCrud(b.dataset.crudDel,b.dataset.id);}
+  else if(b=ev.target.closest("[data-crud-export]"))exportCrud(b.dataset.crudExport);
+});

@@ -1,0 +1,117 @@
+// Module Parc machines : lecture/écriture Cloud Firestore (collection "equipment") + rôles.
+const ROLES={admin:"Administrateur",manager:"Responsable maintenance",technician:"Technicien"};
+const ROLE_PAGES={
+  admin:null, // toutes les pages
+  manager:["dashboard","equipment","maintenance","workorders","breakdowns","parts","fuel","tires","technicians","operators","reports"],
+  technician:["dashboard","equipment","maintenance","workorders","breakdowns","parts","fuel","tires"]
+};
+const EQ_TYPES=["FOREUSE","PELLE","DOZER","COMPRESSEUR","CHARGEUSE","CAMION","NIVELEUSE","GROUPE ÉLECTROGÈNE","AUTRE"];
+const EQ_STATES=["Opérationnelle","En maintenance","En panne"];
+const EQ_TAG={"Opérationnelle":"good","En maintenance":"warn","En panne":"bad"};
+const EQ_IMG={FOREUSE:"machine-drill.jpg",PELLE:"machine-excavator.jpg",DOZER:"machine-dozer.jpg",COMPRESSEUR:"machine-compressor.jpg"};
+let currentRole=null,parc=[],parcUnsub=null,parcError="",currentPage="dashboard";
+
+function canPage(page){const p=ROLE_PAGES[currentRole];return p===null||(p&&p.includes(page));}
+function canWriteParc(){return currentRole==="admin"||currentRole==="manager";}
+function eqImage(t){return EQ_IMG[t]||"logo-acti-forage.png";}
+function pct(n,t){return t?(n/t*100).toFixed(1).replace(".",","):"0";}
+
+function startParc(){
+  stopParc();
+  parcError="";
+  parcUnsub=window.ACTI_FIREBASE.db.collection("equipment").orderBy("code").onSnapshot(snap=>{
+    parc=snap.docs.map(d=>({id:d.id,...d.data()}));parcError="";refreshParcViews();
+  },err=>{
+    console.error("Firestore equipment:",err);
+    parcError=err.code==="permission-denied"?"Accès refusé par les règles Firestore. Vérifiez que les règles sont déployées et que votre rôle est défini.":"Lecture impossible : "+(err.message||err.code);
+    refreshParcViews();
+  });
+}
+function stopParc(){if(parcUnsub){parcUnsub();parcUnsub=null;}parc=[];}
+function refreshParcViews(){if(currentPage==="dashboard"||currentPage==="equipment")render(currentPage);}
+
+function parcStats(){
+  const t=parc.length,ok=parc.filter(e=>e.etat==="Opérationnelle").length,mt=parc.filter(e=>e.etat==="En maintenance").length,pn=parc.filter(e=>e.etat==="En panne").length;
+  const cat={Foreuses:0,Pelles:0,Dozers:0,Autres:0};
+  parc.forEach(e=>{if(e.designation==="FOREUSE")cat.Foreuses++;else if(e.designation==="PELLE")cat.Pelles++;else if(e.designation==="DOZER")cat.Dozers++;else cat.Autres++;});
+  return {t,ok,mt,pn,cat};
+}
+function donutGradient(parts,total){
+  if(!total)return "#e3e9f0";
+  let acc=0;return "conic-gradient("+parts.map(([c,n])=>{const s=acc;acc+=n/total*100;return `${c} ${s}% ${acc}%`;}).join(",")+")";
+}
+
+function renderEquipment(){
+  const w=canWriteParc();
+  const rows=parc.map(e=>`<tr data-id="${esc(e.id)}"><td><b>${esc(e.code)}</b></td><td>${esc(e.designation)}</td><td>${esc(e.marque)} ${esc(e.modele)}</td><td>${esc(e.categorie)}</td><td>${esc(e.site)}</td><td>${e.compteur!=null&&e.compteur!==""?esc(Number(e.compteur).toLocaleString("fr-FR"))+" h":"—"}</td><td><span class="tag ${EQ_TAG[e.etat]||""}">${esc(e.etat)}</span></td>${w?`<td class="row-actions"><button type="button" class="mini" data-eq-edit="${esc(e.id)}">Modifier</button>${currentRole==="admin"?`<button type="button" class="mini danger" data-eq-del="${esc(e.id)}">Supprimer</button>`:""}</td>`:""}</tr>`).join("");
+  const cols=["Code","Type","Marque / modèle","Catégorie","Site","Compteur","État"].concat(w?["Actions"]:[]);
+  const body=parcError?`<tr><td class="empty" colspan="${cols.length}">${esc(parcError)}</td></tr>`
+    :rows||`<tr><td class="empty" colspan="${cols.length}">Aucune machine enregistrée.${w?" Cliquez sur « + Ajouter » pour créer la première.":""}</td></tr>`;
+  content.innerHTML=`<div class="panel-head"><div><h2>Parc machines</h2><small>Registre des équipements du parc ACTI-FORAGE (${parc.length} machine${parc.length>1?"s":""}).</small></div></div><div class="toolbar"><input class="search" id="search" placeholder="Rechercher…">${w?'<button class="action" data-action="eq-add" type="button">+ Ajouter</button>':""}<button class="action" data-action="eq-export" type="button">Exporter (CSV)</button></div><div class="table-wrap"><table id="table"><thead><tr>${cols.map(h=>`<th>${h}</th>`).join("")}</tr></thead><tbody>${body}</tbody></table></div>`;
+  document.getElementById("search").addEventListener("input",e=>document.querySelectorAll("#table tbody tr").forEach(r=>r.hidden=!r.textContent.toLowerCase().includes(e.target.value.toLowerCase())));
+}
+
+function exportParc(){
+  if(!parc.length){notify("Aucune machine à exporter.");return;}
+  const cols=[["code","Code"],["designation","Type"],["categorie","Catégorie"],["marque","Marque"],["modele","Modèle"],["serie","N° de série"],["site","Site"],["compteur","Compteur (h)"],["etat","État"],["notes","Notes"]];
+  const q=v=>'"'+String(v??"").replace(/"/g,'""')+'"';
+  const csv="\ufeff"+[cols.map(c=>q(c[1])).join(";")].concat(parc.map(e=>cols.map(c=>q(e[c[0]])).join(";"))).join("\r\n");
+  const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"}));
+  a.download="parc-machines-"+new Date().toISOString().slice(0,10)+".csv";document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+}
+
+function openEquipmentForm(id){
+  const e=id?parc.find(x=>x.id===id):null;
+  if(id&&!e)return;
+  const opt=(list,v)=>list.map(o=>`<option${o===v?" selected":""}>${esc(o)}</option>`).join("");
+  const f=(k,l,type="text",extra="")=>`<label>${l}<input name="${k}" type="${type}" value="${esc(e?e[k]:"")}" ${extra}></label>`;
+  const m=document.createElement("div");m.className="modal-back";m.id="eq-modal";
+  m.innerHTML=`<form class="modal" novalidate><h3>${e?"Modifier la machine":"Nouvelle machine"}</h3><div class="form-grid">
+  ${f("code","Code *","text",'required maxlength="30" placeholder="ACTI-009"'+(e?" readonly":""))}
+  <label>Type *<select name="designation">${opt(EQ_TYPES,e?e.designation:"FOREUSE")}</select></label>
+  ${f("categorie","Catégorie","text",'maxlength="60" placeholder="Forage, Terrassement…"')}
+  ${f("marque","Marque","text",'maxlength="60"')}${f("modele","Modèle","text",'maxlength="60"')}${f("serie","N° de série","text",'maxlength="60"')}
+  ${f("site","Site / affectation","text",'maxlength="80"')}${f("compteur","Compteur (heures)","number",'min="0" step="0.1"')}
+  <label>État *<select name="etat">${opt(EQ_STATES,e?e.etat:"Opérationnelle")}</select></label>
+  <label class="wide">Notes<textarea name="notes" maxlength="500" rows="2">${esc(e?e.notes:"")}</textarea></label></div>
+  <p class="form-error" id="eq-error" role="alert"></p>
+  <div class="modal-actions"><button type="button" class="action ghost" data-eq-cancel>Annuler</button><button type="submit" class="action">Enregistrer</button></div></form>`;
+  document.body.appendChild(m);
+  const form=m.querySelector("form"),err=m.querySelector("#eq-error");
+  m.addEventListener("click",ev=>{if(ev.target===m||ev.target.closest("[data-eq-cancel]"))m.remove();});
+  form.addEventListener("submit",async ev=>{
+    ev.preventDefault();
+    const d=Object.fromEntries(new FormData(form).entries());
+    d.code=(d.code||"").trim().toUpperCase();
+    if(!d.code){err.textContent="Le code est obligatoire.";return;}
+    if(!/^[A-Z0-9][A-Z0-9._-]*$/.test(d.code)){err.textContent="Code invalide : lettres, chiffres, point, tiret uniquement (ex. ACTI-009).";return;}
+    if(!e&&parc.some(x=>x.code===d.code)){err.textContent="Ce code existe déjà.";return;}
+    const doc={code:d.code,designation:d.designation,categorie:(d.categorie||"").trim(),marque:(d.marque||"").trim(),modele:(d.modele||"").trim(),serie:(d.serie||"").trim(),site:(d.site||"").trim(),notes:(d.notes||"").trim(),etat:d.etat,
+      compteur:d.compteur===""||d.compteur==null?null:Number(d.compteur),
+      updatedAt:firebase.firestore.FieldValue.serverTimestamp(),updatedBy:(window.ACTI_FIREBASE.auth.currentUser||{}).email||""};
+    if(doc.compteur!==null&&(!isFinite(doc.compteur)||doc.compteur<0)){err.textContent="Compteur invalide.";return;}
+    const btn=form.querySelector('[type="submit"]');btn.disabled=true;err.textContent="";
+    try{
+      const ref=window.ACTI_FIREBASE.db.collection("equipment").doc(e?e.id:d.code);
+      if(e)await ref.update(doc);else{doc.createdAt=doc.updatedAt;await ref.set(doc);}
+      m.remove();notify(e?"Machine modifiée.":"Machine ajoutée.");
+    }catch(ex){console.error(ex);err.textContent=ex.code==="permission-denied"?"Action refusée : droits insuffisants.":"Enregistrement impossible : "+(ex.message||ex.code);btn.disabled=false;}
+  });
+  form.querySelector("input:not([readonly])").focus();
+}
+
+async function deleteEquipment(id){
+  const e=parc.find(x=>x.id===id);if(!e)return;
+  if(!confirm("Supprimer définitivement la machine "+e.code+" ?"))return;
+  try{await window.ACTI_FIREBASE.db.collection("equipment").doc(id).delete();notify("Machine supprimée.");}
+  catch(ex){console.error(ex);notify(ex.code==="permission-denied"?"Suppression refusée : droits insuffisants.":"Suppression impossible.");}
+}
+
+document.addEventListener("click",ev=>{
+  const a=ev.target.closest("[data-action]")?.dataset.action;
+  if(a==="eq-add"&&canWriteParc())openEquipmentForm();
+  if(a==="eq-export")exportParc();
+  const ed=ev.target.closest("[data-eq-edit]");if(ed&&canWriteParc())openEquipmentForm(ed.dataset.eqEdit);
+  const del=ev.target.closest("[data-eq-del]");if(del&&currentRole==="admin")deleteEquipment(del.dataset.eqDel);
+});
+document.addEventListener("keydown",ev=>{if(ev.key==="Escape"){const m=document.getElementById("eq-modal");if(m)m.remove();}});

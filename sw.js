@@ -1,5 +1,16 @@
-const CACHE="acti-forage-gmao-v1-0-5";
-const ASSETS=["./","./index.html","./styles.css","./app.js","./manifest.webmanifest","./firebase-config.js","./firebase-init.js","./assets/logo-acti-forage.png","./assets/hero-mine.jpg","./assets/machine-dozer.jpg","./assets/machine-compressor.jpg","./assets/machine-drill.jpg","./assets/machine-excavator.jpg"];
-self.addEventListener("install",event=>event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(ASSETS)).then(()=>self.skipWaiting())));
-self.addEventListener("activate",event=>event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(key=>key!==CACHE).map(key=>caches.delete(key)))).then(()=>self.clients.claim())));
-self.addEventListener("fetch",event=>{if(event.request.method!=="GET")return;event.respondWith(caches.match(event.request).then(cached=>cached||fetch(event.request).then(response=>{if(response&&response.ok&&new URL(event.request.url).origin===self.location.origin){const copy=response.clone();caches.open(CACHE).then(cache=>cache.put(event.request,copy));}return response;}).catch(()=>caches.match("./index.html"))));});
+const CACHE="acti-forage-gmao-v1-1-0";
+const ASSETS=["./","./index.html","./styles.css","./app.js","./parc.js","./crud.js","./manifest.webmanifest","./firebase-config.js","./firebase-init.js","./logo-acti-forage.png","./icon-192.png","./icon-512.png","./hero-mine.jpg","./machine-dozer.jpg","./machine-compressor.jpg","./machine-drill.jpg","./machine-excavator.jpg"];
+// Installation tolérante : un fichier manquant ne bloque plus l'installation du service worker.
+self.addEventListener("install",event=>{event.waitUntil(caches.open(CACHE).then(cache=>Promise.all(ASSETS.map(url=>cache.add(url).catch(()=>{})))).then(()=>self.skipWaiting()));});
+self.addEventListener("activate",event=>{event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(key=>key!==CACHE).map(key=>caches.delete(key)))).then(()=>self.clients.claim()));});
+// Réseau d'abord (les mises à jour de l'application sont donc toujours reçues), cache en secours hors connexion.
+self.addEventListener("fetch",event=>{
+  const req=event.request;
+  if(req.method!=="GET")return;
+  const url=new URL(req.url);
+  if(url.origin!==self.location.origin)return; // SDK Firebase et API Google : jamais interceptés
+  event.respondWith(fetch(req).then(response=>{
+    if(response&&response.ok){const copy=response.clone();caches.open(CACHE).then(cache=>cache.put(req,copy));}
+    return response;
+  }).catch(()=>caches.match(req).then(cached=>cached||(req.mode==="navigate"?caches.match("./index.html"):Response.error()))));
+});

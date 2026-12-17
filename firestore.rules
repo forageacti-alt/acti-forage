@@ -1,8 +1,77 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    // Politique temporaire sécurisée : aucun accès client avant définition des rôles.
-    // À remplacer par des règles Auth + rôles (admin, responsable maintenance, technicien).
+
+    // Rôle de l'utilisateur connecté : document users/{uid} avec le champ "role".
+    function role() {
+      return exists(/databases/$(database)/documents/users/$(request.auth.uid))
+        ? get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role
+        : "";
+    }
+    function signedIn()  { return request.auth != null; }
+    function isAdmin()   { return signedIn() && role() == "admin"; }
+    function isManager() { return signedIn() && role() in ["admin", "manager"]; }
+    function isStaff()   { return signedIn() && role() in ["admin", "manager", "technician"]; }
+
+    // Profils : chacun lit le sien ; seul un administrateur crée/modifie les rôles.
+    match /users/{uid} {
+      allow read: if signedIn() && (request.auth.uid == uid || isAdmin());
+      allow write: if isAdmin();
+    }
+
+    // Parc machines : lecture pour le personnel, écriture responsable/admin, suppression admin.
+    match /equipment/{id} {
+      allow read: if isStaff();
+      allow create: if isManager() && validEquipment(request.resource.data) && id == request.resource.data.code;
+      allow update: if isManager() && validEquipment(request.resource.data) && request.resource.data.code == resource.data.code;
+      allow delete: if isAdmin();
+    }
+    function validEquipment(d) {
+      return d.code is string && d.code.size() > 0 && d.code.size() <= 30
+        && d.designation is string && d.designation.size() <= 40
+        && d.etat in ["Opérationnelle", "En maintenance", "En panne"]
+        && (d.compteur == null || (d.compteur is number && d.compteur >= 0));
+    }
+
+    // Pannes : tout le personnel peut déclarer et mettre à jour ; suppression admin.
+    match /breakdowns/{id} {
+      allow read: if isStaff();
+      allow create: if isStaff() && validBreakdown(request.resource.data) && id == request.resource.data.ref;
+      allow update: if isStaff() && validBreakdown(request.resource.data) && request.resource.data.ref == resource.data.ref;
+      allow delete: if isAdmin();
+    }
+    function validBreakdown(d) {
+      return d.ref is string && d.machine is string && d.machine.size() > 0 && d.machine.size() <= 30
+        && d.incident is string && d.incident.size() > 0 && d.incident.size() <= 150
+        && d.statut in ["Déclarée", "À diagnostiquer", "En cours", "Résolue"]
+        && d.priorite in ["Basse", "Moyenne", "Haute", "Critique"];
+    }
+
+    // Ordres de travail : création/modification responsable+admin ;
+    // un technicien ne peut changer que le statut et les notes.
+    match /workorders/{id} {
+      allow read: if isStaff();
+      allow create: if isManager() && validWorkorder(request.resource.data) && id == request.resource.data.ref;
+      allow update: if (isManager() && validWorkorder(request.resource.data) && request.resource.data.ref == resource.data.ref)
+        || (isStaff() && request.resource.data.diff(resource.data).affectedKeys()
+              .hasOnly(["statut", "notes", "updatedAt", "updatedBy"])
+            && request.resource.data.statut in ["Planifié", "En cours", "Terminé", "Annulé"]);
+      allow delete: if isAdmin();
+    }
+    function validWorkorder(d) {
+      return d.ref is string && d.machine is string && d.machine.size() > 0 && d.machine.size() <= 30
+        && d.travail is string && d.travail.size() > 0 && d.travail.size() <= 150
+        && d.statut in ["Planifié", "En cours", "Terminé", "Annulé"];
+    }
+
+    // Compteurs de numérotation (PAN-/OT-) : incrément de 1 uniquement.
+    match /counters/{name} {
+      allow read: if isStaff() && name in ["breakdowns", "workorders"];
+      allow create: if isStaff() && name in ["breakdowns", "workorders"] && request.resource.data.n == 1;
+      allow update: if isStaff() && name in ["breakdowns", "workorders"] && request.resource.data.n == resource.data.n + 1;
+    }
+
+    // Tout le reste reste fermé tant que les modules correspondants ne sont pas écrits.
     match /{document=**} {
       allow read, write: if false;
     }

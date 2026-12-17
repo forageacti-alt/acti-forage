@@ -1,17 +1,16 @@
 {
   "name": "ACTI-FORAGE SARL GMAO PRO",
   "short_name": "ACTI-FORAGE",
+  "description": "Système de Gestion de Maintenance des Équipements – ACTI-FORAGE SARL",
   "start_url": "./",
+  "scope": "./",
   "display": "standalone",
   "background_color": "#f3f7fc",
   "theme_color": "#06234b",
   "lang": "fr",
   "icons": [
-    {
-      "src": "assets/logo-acti-forage.png",
-      "sizes": "any",
-      "type": "image/png",
-      "purpose": "any"
-    }
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
   ]
 }

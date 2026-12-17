@@ -9,7 +9,7 @@
 <body>
 <section id="login-screen" class="login-screen" aria-label="Connexion ACTI-FORAGE">
   <div class="login-card">
-    <div class="login-brand"><img src="assets/logo-acti-forage.png" alt="Logo ACTI-FORAGE SARL"></div>
+    <div class="login-brand"><img src="logo-acti-forage.png" alt="Logo ACTI-FORAGE SARL"></div>
     <div class="login-company">ACTI-FORAGE SARL</div>
     <div class="login-tagline">FORAGE. EXPLORATION. CARRIÈRES. EAU.</div>
     <p class="login-location">Production · Rigueur · Sécurité — Siguiri, Guinée.</p>
@@ -17,7 +17,7 @@
     <h1>Connexion à <span>GMAO PRO</span></h1>
     <p class="login-subtitle">Système de Gestion de Maintenance des Équipements</p>
     <form id="login-form" autocomplete="on">
-      <label class="login-field"><span class="field-icon">✉</span><input id="login-email" type="email" placeholder="Nom d’utilisateur ou e-mail" autocomplete="username" required></label>
+      <label class="login-field"><span class="field-icon">✉</span><input id="login-email" type="email" placeholder="Adresse e-mail" autocomplete="username" required></label>
       <label class="login-field"><span class="field-icon">♙</span><input id="login-password" type="password" placeholder="Mot de passe" autocomplete="current-password" required><button type="button" id="toggle-password" class="password-toggle" aria-label="Afficher le mot de passe">◉</button></label>
       <div class="login-options"><label><input type="checkbox" id="remember-me" checked><span>Se souvenir de moi</span></label><button type="button" id="forgot-password">Mot de passe oublié ?</button></div>
       <button class="login-submit" type="submit"><span>↪</span> Se connecter</button>
@@ -27,11 +27,11 @@
     <div class="login-shortcuts"><div><b>⚙</b><span>Parc<br>Machines</span></div><div><b>🔧</b><span>Maintenance</span></div><div><b>▤</b><span>Ordres de<br>travail</span></div><div><b>▥</b><span>Rapports</span></div></div>
     <div class="login-corner"></div>
   </div>
-  <p class="login-copyright">© 2026 ACTI-FORAGE SARL – GMAO PRO V1.0<br>Tous droits réservés.</p>
+  <p class="login-copyright">© 2026 ACTI-FORAGE SARL – GMAO PRO V1.0.8<br>Tous droits réservés.</p>
 </section>
 <div class="app" id="application" hidden>
 <aside class="sidebar" id="sidebar">
-  <div class="brand"><img src="assets/logo-acti-forage.png" alt="ACTI-FORAGE SARL"></div>
+  <div class="brand"><img src="logo-acti-forage.png" alt="ACTI-FORAGE SARL"></div>
   <nav>
     <button class="nav active" data-page="dashboard"><span>⌂</span>Tableau de bord</button>
     <button class="nav" data-page="equipment"><span>🚜</span>Parc machines</button>
@@ -50,12 +50,13 @@
 </aside>
 <main class="main">
 <header class="topbar">
- <button class="hamburger" id="hamburger" aria-label="Menu">☰</button>
+ <button class="hamburger" id="hamburger" type="button" aria-label="Menu">☰</button>
  <div class="top-brand"><h1>ACTI-FORAGE SARL</h1><p>Système de Gestion de Maintenance des Équipements (GMAO)</p></div>
- <div class="top-actions"><button type="button" class="install-app-top" id="install-app-top">⬇ Installer</button><span class="status"><i></i>En ligne</span><span class="date">▣ <b id="date"></b></span><button class="bell" id="notifications">♧<em>3</em></button><button class="profile">◉ <span><b>Admin</b><small>Administrateur⌄</small></span></button></div>
+ <div class="top-actions"><button type="button" class="install-app-top" id="install-app-top">⬇ Installer</button><span class="status"><i></i>En ligne</span><span class="date">▣ <b id="date"></b></span><button class="bell" id="notifications" type="button">♧<em>3</em></button><button class="profile" type="button" title="Se déconnecter">◉ <span><b>Admin</b><small>Administrateur⌄</small></span></button></div>
 </header>
 <section class="hero">
  <div class="hero-title"><strong>ACTI-FORAGE</strong><b>Performance · Fiabilité · Sécurité</b></div>
+ 
  <div class="hero-caption">FORAGE · EXPLORATION · CARRIÈRES · EAU</div>
 </section>
 <div id="content" class="content"></div>
@@ -71,5 +72,7 @@
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-analytics-compat.js"></script>
 <script src="firebase-config.js"></script>
 <script src="firebase-init.js"></script>
+<script src="parc.js"></script>
+<script src="crud.js"></script>
 <script src="app.js"></script>
 </body></html>
