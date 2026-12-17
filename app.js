@@ -68,7 +68,19 @@ async function installActiApp(){
  const ua=navigator.userAgent||"";
  if(/iPhone|iPad|iPod/i.test(ua)){notify("Sur iPhone/iPad : ouvrez Partager puis ‘Sur l’écran d’accueil’. ");}
  else if(!window.isSecureContext){notify("Pour installer l’application, ouvrez-la via HTTPS ou localhost.");}
- else {notify("Installation automatique indisponible ici. Ouvrez le menu ⋮ de Chrome (hors navigation privée) puis « Installer l’application » ou « Ajouter à l’écran d’accueil ».");}
+ else {showInstallHelp();}
+}
+async function showInstallHelp(){
+ const ua=navigator.userAgent,ios=/iPad|iPhone|iPod/.test(ua)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
+ const browser=/SamsungBrowser/.test(ua)?"Samsung Internet":/Firefox|FxiOS/.test(ua)?"Firefox":/EdgA|EdgiOS/.test(ua)?"Edge":/OPR|Opera/.test(ua)?"Opera":/CriOS|Chrome/.test(ua)?"Chrome":/Safari/.test(ua)?"Safari":"navigateur inconnu";
+ let man="?",sw="?";
+ try{const r=await fetch("manifest.webmanifest",{cache:"no-store"});man=r.ok?"OK ("+(r.headers.get("content-type")||"type ?")+")":"ERREUR "+r.status;}catch(e){man="inaccessible";}
+ try{const regs=await navigator.serviceWorker.getRegistrations();sw=regs.length?(navigator.serviceWorker.controller?"actif":"installé, rechargez la page"):"non enregistré";}catch(e){sw="non supporté";}
+ const steps=ios?"<li>Utilisez <b>Safari</b> (pas Chrome).</li><li>Touchez <b>Partager</b> (carré avec flèche).</li><li>Choisissez <b>Sur l’écran d’accueil</b>.</li>"
+  :"<li>Ouvrez le site dans un onglet <b>normal</b> (la navigation privée n’autorise pas l’installation).</li><li>Menu <b>⋮</b> du navigateur → <b>Installer l’application</b> ou <b>Ajouter à l’écran d’accueil</b>.</li><li>Si l’option est absente : rechargez la page 2 fois, puis réessayez (le service worker doit être actif).</li><li>Chrome bloque parfois la fenêtre après un refus : utilisez alors le menu ⋮.</li>";
+ const m=document.createElement("div");m.className="modal-back";m.id="eq-modal";
+ m.innerHTML='<div class="modal"><h3>Installer ACTI-FORAGE GMAO PRO</h3><p>Le navigateur n’a pas proposé l’installation automatique. Installez-la à la main :</p><ol class="install-steps">'+steps+'</ol><p class="install-diag"><b>Diagnostic</b> — Navigateur : '+browser+' · HTTPS : '+(window.isSecureContext?"oui":"NON")+' · Manifeste : '+man+' · Service worker : '+sw+'</p><div class="modal-actions"><button type="button" class="action" data-eq-cancel>Fermer</button></div></div>';
+ document.body.appendChild(m);m.addEventListener("click",ev=>{if(ev.target===m||ev.target.closest("[data-eq-cancel]"))m.remove();});
 }
 installButtons.forEach(button=>button.addEventListener("click",installActiApp));
 if(isAppInstalled())setInstallButtonLabel("Application installée");

@@ -299,3 +299,4 @@ footer{height:42px;background:#061f46;color:#fff;display:flex;align-items:center
 .kpi{overflow:hidden}.kpi strong{font-size:clamp(20px,1.9vw,28px)}
 @media(max-width:1350px){.top-actions .date{display:none}}
 .toolbar .filter{background:#fff;color:#0b2c58;border:1px solid #c9d7e8;font-weight:600}
+.install-steps{padding-left:20px;line-height:1.6;color:#0b2c58}.install-diag{font-size:12px;color:#4a6180;background:#eef3f9;border-radius:8px;padding:10px;word-break:break-word}
