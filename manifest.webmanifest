@@ -2,6 +2,7 @@
   "name": "ACTI-FORAGE SARL GMAO PRO",
   "short_name": "ACTI-FORAGE",
   "description": "Système de Gestion de Maintenance des Équipements – ACTI-FORAGE SARL",
+  "id": "./",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

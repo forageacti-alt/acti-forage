@@ -11,7 +11,7 @@ document.addEventListener("acti-firebase-status",e=>updateFirebaseBadge(e.detail
 updateFirebaseBadge("loading","Chargement du SDK Firebase…");
 document.getElementById("date").textContent=new Intl.DateTimeFormat("fr-FR",{weekday:"short",day:"2-digit",month:"short",year:"numeric"}).format(new Date())+" · "+new Intl.DateTimeFormat("fr-FR",{hour:"2-digit",minute:"2-digit"}).format(new Date());
 let toastTimer=null;
-function notify(t){toast.textContent=t;toast.classList.add("show");clearTimeout(toastTimer);toastTimer=setTimeout(()=>toast.classList.remove("show"),2400)}
+function notify(t){toast.textContent=t;toast.classList.add("show");clearTimeout(toastTimer);toastTimer=setTimeout(()=>toast.classList.remove("show"),t.length>90?6000:2400)}
 function esc(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c]))}
 const equipment=[
  ["ACTI-001","FOREUSE","Forage","Opérationnelle","machine-drill.jpg","good"],
@@ -68,7 +68,7 @@ async function installActiApp(){
  const ua=navigator.userAgent||"";
  if(/iPhone|iPad|iPod/i.test(ua)){notify("Sur iPhone/iPad : ouvrez Partager puis ‘Sur l’écran d’accueil’. ");}
  else if(!window.isSecureContext){notify("Pour installer l’application, ouvrez-la via HTTPS ou localhost.");}
- else {notify("Si l’installation n’apparaît pas, ouvrez le menu du navigateur puis ‘Installer l’application’ ou ‘Ajouter à l’écran d’accueil’.");}
+ else {notify("Installation automatique indisponible ici. Ouvrez le menu ⋮ de Chrome (hors navigation privée) puis « Installer l’application » ou « Ajouter à l’écran d’accueil ».");}
 }
 installButtons.forEach(button=>button.addEventListener("click",installActiApp));
 if(isAppInstalled())setInstallButtonLabel("Application installée");
@@ -82,13 +82,13 @@ const loginButton=loginForm.querySelector('button[type="submit"]');
 function loginFeedback(message,type=""){loginMessage.textContent=message;loginMessage.className="login-message "+type;}
 async function showApplication(user){
  loginFeedback("Vérification du profil…");
- let role=null;
+ let role=null,readError=null;
  try{const snap=await window.ACTI_FIREBASE.db.collection("users").doc(user.uid).get();role=snap.exists?snap.data().role:null;}
- catch(err){console.error(err);}
+ catch(err){console.error(err);readError=err;}
  if(!window.ACTI_FIREBASE.auth.currentUser)return; // déconnecté pendant la vérification
  if(!ROLES[role]){
   await window.ACTI_FIREBASE.auth.signOut().catch(()=>{});
-  loginFeedback("Votre compte n'a pas de rôle attribué. Contactez l'administrateur ACTI-FORAGE.","error");
+  loginFeedback(readError?(readError.code==="permission-denied"?"Lecture du profil refusée : les règles Firestore ne sont pas à jour. Déployez firestore.rules.":"Impossible de lire le profil ("+(readError.code||readError.message)+"). Vérifiez que Firestore est créé et la connexion."):"Votre compte n'a pas de rôle attribué. Contactez l'administrateur ACTI-FORAGE (UID : "+user.uid+").","error");
   return;
  }
  currentRole=role;
