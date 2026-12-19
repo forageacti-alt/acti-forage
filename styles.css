@@ -316,3 +316,136 @@ footer{height:42px;background:#061f46;color:#fff;display:flex;align-items:center
 .shift-form-panel{margin:14px 0 22px}.shift-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px;margin-top:14px}.shift-form label{display:grid;gap:6px;color:#29496f;font-size:12px;font-weight:800}.shift-form input,.shift-form select,.shift-form textarea{width:100%;box-sizing:border-box;border:1px solid #c9d7e8;border-radius:8px;padding:10px 11px;background:#fff;color:#0b2c58;font:inherit;font-size:14px;font-weight:500;min-width:0}.shift-form textarea{resize:vertical;line-height:1.45}.shift-form .wide{grid-column:1/-1}.shift-form .form-actions{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.shift-form .form-actions small{color:#64748b;font-size:11px}.report-actions{display:flex;gap:8px;flex-wrap:wrap}.report-kpis{margin:16px 0}.report-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin:16px 0}.report-grid .panel{display:grid;gap:8px}.report-grid h3{margin:0;color:#29496f;font-size:13px}.report-number{font-size:clamp(22px,2.4vw,34px);font-weight:900;color:#0b2c58;overflow-wrap:anywhere}.report-grid small,.report-loading{color:#64748b;font-size:12px}.report-loading{padding:24px}.report-kpis .kpi{min-width:0}.report-kpis .kpi strong{font-size:clamp(22px,2vw,30px)}
 @media(max-width:760px){.shift-form{grid-template-columns:1fr}.shift-form .wide{grid-column:auto}.report-grid{grid-template-columns:1fr}.report-actions{width:100%}.report-actions .action{flex:1}}
 @media print{.sidebar,.topbar,.hero,footer,.toolbar,.action,.report-actions{display:none!important}.main{margin:0!important}.content{padding:0!important}.panel{box-shadow:none!important;break-inside:avoid}.app{display:block!important}}
+
+
+/* V2.1.0 — Habillage premium des formulaires (desktop et mobile) */
+:root{--form-blue:#0b3c78;--form-blue-2:#0d5aa6;--form-soft:#f2f7fc;--form-border:#d5e1ee}
+.panel:has(> h3),.report-grid .panel{border:1px solid var(--form-border);border-radius:15px;box-shadow:0 5px 18px rgba(7,35,73,.07);padding:18px}
+.panel>h3,.report-grid .panel>h3{font-size:17px;color:#0a315f;padding:0 0 12px;margin:0 0 14px;border-bottom:1px solid #e5edf6;letter-spacing:.1px}
+.shift-form,.form-grid{gap:15px 16px;margin-top:14px}
+.shift-form label,.form-grid label{font-size:13px;color:#173b66;font-weight:800;letter-spacing:.05px;gap:7px}
+.shift-form input,.shift-form select,.shift-form textarea,
+.form-grid input,.form-grid select,.form-grid textarea,
+.panel form:not(.login-field) input:not([type=checkbox]):not([type=radio]),
+.panel form:not(.login-field) select,.panel form:not(.login-field) textarea{
+ min-height:45px;border:1.5px solid #cbd9e9;border-radius:10px;padding:10px 12px;background:linear-gradient(180deg,#fff,#fbfdff);
+ color:#102d52;font-size:14px;font-weight:600;box-shadow:inset 0 1px 2px rgba(12,45,82,.025);transition:border-color .16s,box-shadow .16s,background .16s
+}
+.shift-form textarea,.form-grid textarea,.panel form textarea{min-height:88px;line-height:1.5}
+.shift-form input:focus,.shift-form select:focus,.shift-form textarea:focus,
+.form-grid input:focus,.form-grid select:focus,.form-grid textarea:focus,
+.panel form input:focus,.panel form select:focus,.panel form textarea:focus{
+ outline:none;border-color:#1673ce;background:#fff;box-shadow:0 0 0 3px rgba(22,115,206,.13)
+}
+.shift-form input::placeholder,.shift-form textarea::placeholder,.form-grid input::placeholder{color:#8a9bb0;font-weight:450}
+.shift-form input[readonly],.form-grid input[readonly]{background:#edf3f9;color:#52677f}
+.shift-form button[type=submit],.form-grid button[type=submit],.panel form button.action[type=submit]{
+ min-height:46px;border:0;border-radius:10px;padding:11px 19px;background:linear-gradient(135deg,#087bce,#064b91);color:#fff;font-weight:850;box-shadow:0 4px 10px rgba(6,75,145,.18);transition:transform .15s,filter .15s
+}
+.shift-form button[type=submit]:hover,.form-grid button[type=submit]:hover,.panel form button.action[type=submit]:hover{filter:brightness(1.07);transform:translateY(-1px)}
+.shift-form .form-actions{padding-top:5px}
+.shift-form .wide,.form-grid .wide{grid-column:1/-1}
+.panel .notice,.panel .form-error{border-radius:9px}
+.table-wrap{border:1px solid #dce6f1;border-radius:10px;overflow:auto}
+.table-wrap table{min-width:560px}
+.panel-head{gap:14px}
+.panel-head h2{color:#082e5e}
+.panel-head small{color:#637991;line-height:1.45}
+.report-grid{gap:15px}
+.report-grid .panel{min-width:0}
+.report-grid .panel h3{font-size:16px}
+.shift-form input[type=date]{min-width:0}
+.shift-form input[type=number]{font-variant-numeric:tabular-nums}
+.action{border-radius:9px;font-weight:800}
+.action.secondary,.action.ghost{border:1px solid #cbd8e7;background:#f4f8fc;color:#143b68}
+@media(max-width:760px){
+ .content{padding:10px}
+ .panel:has(> h3),.report-grid .panel{padding:14px;border-radius:12px}
+ .shift-form,.form-grid{grid-template-columns:1fr;gap:12px}
+ .shift-form .wide,.form-grid .wide{grid-column:auto}
+ .shift-form label,.form-grid label{font-size:12px}
+ .shift-form input,.shift-form select,.shift-form textarea,.form-grid input,.form-grid select,.form-grid textarea{min-height:46px;font-size:16px}
+ .shift-form button[type=submit],.form-grid button[type=submit]{width:100%;min-height:48px}
+ .table-wrap table{min-width:520px}
+}
+@media(max-width:420px){
+ .panel:has(> h3),.report-grid .panel{padding:12px}
+ .panel>h3,.report-grid .panel>h3{font-size:15px}
+ .panel-head{align-items:flex-start;flex-wrap:wrap}
+ .panel-head select{width:100%}
+}
+@media(prefers-reduced-motion:reduce){.shift-form input,.shift-form select,.shift-form button{transition:none}}
+
+/* V2.2.0 — Identité visuelle des formulaires ACTI-FORAGE, inspirée de la maquette 1 */
+:root{
+ --form-navy:#102b4e;
+ --form-blue:#1e5a8a;
+ --form-orange:#f28c28;
+ --form-pale:#eaf1f7;
+ --form-paper:#f7f9fc;
+}
+/* Cartes de saisie : bandeau marine et liseré orange */
+.panel:has(> form.shift-form),
+.panel:has(> h3 + form.shift-form),
+.panel:has(> form:not(.login-field)),
+.report-grid .panel:has(form){
+ position:relative;
+ overflow:hidden;
+ border-top:3px solid var(--form-orange);
+ background:linear-gradient(180deg,#fff 0%,#fcfdff 100%);
+}
+.panel:has(> form.shift-form)::before,
+.panel:has(> h3 + form.shift-form)::before,
+.panel:has(> form:not(.login-field))::before{
+ content:"";position:absolute;left:0;top:0;width:100%;height:5px;
+ background:linear-gradient(90deg,var(--form-navy) 0 72%,var(--form-orange) 72% 100%);
+ pointer-events:none;
+}
+.panel>h3,.report-grid .panel>h3{
+ position:relative;padding-left:12px!important;
+ border-bottom:1px solid #e4ebf3;
+}
+.panel>h3::before,.report-grid .panel>h3::before{
+ content:"";position:absolute;left:0;top:1px;bottom:13px;width:4px;
+ border-radius:4px;background:var(--form-orange);
+}
+/* Champs avec libellés très lisibles et fond doux */
+.shift-form label,.form-grid label{color:var(--form-navy);}
+.shift-form input,.shift-form select,.shift-form textarea,
+.form-grid input,.form-grid select,.form-grid textarea{
+ border-color:#c7d5e4;
+ background:linear-gradient(180deg,#fff,#f9fbfe);
+}
+.shift-form input:focus,.shift-form select:focus,.shift-form textarea:focus,
+.form-grid input:focus,.form-grid select:focus,.form-grid textarea:focus{
+ border-color:var(--form-orange);
+ box-shadow:0 0 0 3px rgba(242,140,40,.15);
+}
+.shift-form button[type=submit],.form-grid button[type=submit],
+.panel form button.action[type=submit]{
+ background:linear-gradient(135deg,#173f68,#0d2b4d);
+ border-bottom:3px solid var(--form-orange);
+}
+/* Boutons et indicateurs cohérents avec les fiches terrain */
+.action:not(.ghost):not(.secondary){background:linear-gradient(135deg,#1e5a8a,#102b4e);}
+.action:not(.ghost):not(.secondary):hover{filter:brightness(1.12);}
+.nav.active{background:linear-gradient(90deg,#1e5a8a,#0b4d83);border-left-color:var(--form-orange);}
+.topbar{border-bottom:3px solid #e7edf4;}
+.top-brand h1{color:var(--form-navy);}
+.hero{border-bottom:4px solid var(--form-orange);}
+.table-wrap th,.table-wrap thead th{background:#eaf1f7;color:#102b4e;}
+@media(max-width:760px){
+ .panel:has(> form.shift-form),.panel:has(> h3 + form.shift-form),.panel:has(> form:not(.login-field)),.report-grid .panel:has(form){border-radius:12px;}
+ .shift-form button[type=submit],.form-grid button[type=submit]{letter-spacing:.2px;}
+}
+
+/* V2.3.0 — advanced filter panels */
+.advanced-filter-panel{margin:10px 0 12px;padding:13px 15px;background:linear-gradient(135deg,#fff,#f5f8fc);border:1px solid #d8e4f0}
+.advanced-filter-title{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:10px;color:#102b4e}
+.advanced-filter-title h3{margin:0}
+.advanced-filter-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.advanced-filter-grid label{display:grid;gap:5px;font-size:12px;font-weight:800;color:#183b60;min-width:0}
+.advanced-filter-grid input,.advanced-filter-grid select{width:100%;min-width:0;min-height:39px;border:1px solid #c7d5e4;border-radius:7px;background:#fff;padding:8px 10px;color:#163453;font:inherit;font-size:13px}
+.advanced-filter-grid input:focus,.advanced-filter-grid select:focus{outline:2px solid #f28c28;outline-offset:1px;border-color:#1e5a8a}
+@media(max-width:850px){.advanced-filter-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:520px){.advanced-filter-grid{grid-template-columns:1fr}.advanced-filter-title{align-items:flex-start}.advanced-filter-panel{padding:11px}}

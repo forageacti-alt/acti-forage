@@ -57,7 +57,7 @@ const CRUD={
   cols:[["ref","Code"],["name","Nom"],["machine","Machine"],["qualification","Habilitation"],["shift","Équipe"],["status","Statut",1]]
  }
 };
-const crudState={};Object.keys(CRUD).forEach(k=>crudState[k]={items:[],unsub:null,error:"",filter:""});
+const crudState={};Object.keys(CRUD).forEach(k=>crudState[k]={items:[],unsub:null,error:"",filter:"",search:"",priority:"",machine:"",dateFrom:"",dateTo:""});
 const crudCan=(k,a)=>CRUD[k][a].includes(currentRole);
 
 function startCruds(){
@@ -73,18 +73,41 @@ function startCruds(){
     });
   });
 }
-function stopCruds(){Object.keys(CRUD).forEach(k=>{const st=crudState[k];if(st.unsub){st.unsub();st.unsub=null;}st.items=[];st.error="";st.filter="";});}
+function stopCruds(){Object.keys(CRUD).forEach(k=>{const st=crudState[k];if(st.unsub){st.unsub();st.unsub=null;}st.items=[];st.error="";st.filter="";st.search="";st.priority="";st.machine="";st.dateFrom="";st.dateTo="";});}
 
 function renderCrud(k){
   const c=CRUD[k],st=crudState[k],canC=crudCan(k,"create"),canE=crudCan(k,"edit"),canD=crudCan(k,"del");
-  const list=st.filter?st.items.filter(i=>i[c.statusField]===st.filter):st.items;
+  const list=st.items.filter(i=>{
+    const hay=[i.ref,...c.fields.map(f=>i[f.k])].join(" ").toLowerCase();
+    const dateValue=String(i.dateDeclaration||i.date||i.dateEcheance||i.createdAt?.toDate?.().toISOString?.().slice(0,10)||"").slice(0,10);
+    return (!st.filter||i[c.statusField]===st.filter)
+      &&(!st.priority||String(i.priorite||i.priority||"")===st.priority)
+      &&(!st.machine||String(i.machine||"")===st.machine)
+      &&(!st.search||hay.includes(st.search.toLowerCase()))
+      &&(!st.dateFrom||!dateValue||dateValue>=st.dateFrom)
+      &&(!st.dateTo||!dateValue||dateValue<=st.dateTo);
+  });
   const cell=(i,col)=>{const raw=i[col[0]],v=col[3]?col[3](raw):raw;return col[2]?`<td><span class="tag ${TAGS[raw]??""}">${esc(v)}</span></td>`:`<td>${col[0]==="ref"?"<b>"+esc(v)+"</b>":esc(v)}</td>`;};
   const showAct=canE||canD,ncols=c.cols.length+(showAct?1:0);
   const rows=list.map(i=>`<tr>${c.cols.map(col=>cell(i,col)).join("")}${showAct?`<td class="row-actions">${canE?`<button type="button" class="mini" data-crud-edit="${k}" data-id="${esc(i.id)}">Modifier</button>`:""}${canD?`<button type="button" class="mini danger" data-crud-del="${k}" data-id="${esc(i.id)}">Supprimer</button>`:""}</td>`:""}</tr>`).join("");
   const body=st.error?`<tr><td class="empty" colspan="${ncols}">${esc(st.error)}</td></tr>`:rows||`<tr><td class="empty" colspan="${ncols}">Aucun enregistrement${st.filter?" pour ce statut":""}.${canC&&!st.filter?" Cliquez sur « + Ajouter ».":""}</td></tr>`;
-  content.innerHTML=`<div class="panel-head"><div><h2>${c.title}</h2><small>${c.sub} (${st.items.length})</small></div></div><div class="toolbar"><input class="search" id="search" placeholder="Rechercher…"><select class="action filter" id="crud-filter" aria-label="Filtrer par statut"><option value="">Tous les statuts</option>${c.statuses.map(s=>`<option${s===st.filter?" selected":""}>${esc(s)}</option>`).join("")}</select>${canC?`<button class="action" type="button" data-crud-add="${k}">+ Ajouter</button>`:""}<button class="action" type="button" data-crud-export="${k}">Exporter (CSV)</button></div><div class="table-wrap"><table id="table"><thead><tr>${c.cols.map(x=>`<th>${x[1]}</th>`).join("")}${showAct?"<th>Actions</th>":""}</tr></thead><tbody>${body}</tbody></table></div>`;
-  document.getElementById("search").addEventListener("input",e=>document.querySelectorAll("#table tbody tr").forEach(r=>r.hidden=!r.textContent.toLowerCase().includes(e.target.value.toLowerCase())));
-  document.getElementById("crud-filter").addEventListener("change",e=>{st.filter=e.target.value;render(k);});
+  const machineOpts=[...new Set(st.items.map(i=>i.machine).filter(Boolean))].sort();
+  const priorityOpts=["Basse","Moyenne","Haute","Critique"];
+  content.innerHTML=`<div class="panel-head"><div><h2>${c.title}</h2><small>${c.sub} · ${list.length} résultat(s) / ${st.items.length}</small></div></div>
+  <section class="panel advanced-filter-panel"><div class="advanced-filter-title"><b>⌕ Filtres avancés</b><button type="button" class="mini" id="crud-reset">Réinitialiser</button></div>
+  <div class="advanced-filter-grid">
+  <label>Recherche globale<input class="search" id="search" placeholder="Référence, machine, description…" value="${esc(st.search)}"></label>
+  <label>Statut<select id="crud-filter"><option value="">Tous les statuts</option>${c.statuses.map(v=>`<option value="${esc(v)}"${v===st.filter?" selected":""}>${esc(v)}</option>`).join("")}</select></label>
+  <label>Priorité<select id="crud-priority"><option value="">Toutes les priorités</option>${priorityOpts.map(v=>`<option${v===st.priority?" selected":""}>${v}</option>`).join("")}</select></label>
+  <label>Machine<select id="crud-machine"><option value="">Toutes les machines</option>${machineOpts.map(v=>`<option${v===st.machine?" selected":""}>${esc(v)}</option>`).join("")}</select></label>
+  <label>Du<input type="date" id="crud-from" value="${esc(st.dateFrom)}"></label><label>Au<input type="date" id="crud-to" value="${esc(st.dateTo)}"></label>
+  </div></section>
+  <div class="toolbar">${canC?`<button class="action" type="button" data-crud-add="${k}">+ Ajouter</button>`:""}<button class="action" type="button" data-crud-export="${k}">Exporter (CSV)</button></div>
+  <div class="table-wrap"><table id="table"><thead><tr>${c.cols.map(x=>`<th>${x[1]}</th>`).join("")}${showAct?"<th>Actions</th>":""}</tr></thead><tbody>${body}</tbody></table></div>`;
+  const bind=(id,key)=>document.getElementById(id)?.addEventListener("change",e=>{st[key]=e.target.value;render(k);});
+  document.getElementById("search").addEventListener("input",e=>{st.search=e.target.value;render(k);const el=document.getElementById("search");el.focus();el.setSelectionRange(el.value.length,el.value.length);});
+  bind("crud-filter","filter");bind("crud-priority","priority");bind("crud-machine","machine");bind("crud-from","dateFrom");bind("crud-to","dateTo");
+  document.getElementById("crud-reset").addEventListener("click",()=>{Object.assign(st,{filter:"",search:"",priority:"",machine:"",dateFrom:"",dateTo:""});render(k);});
 }
 
 function exportCrud(k){

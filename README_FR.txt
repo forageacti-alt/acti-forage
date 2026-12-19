@@ -104,3 +104,44 @@ MÉTHODE ET LIMITES
 SÉCURITÉ
 - Les objectifs sont lisibles par le personnel autorisé ; leur création/modification est réservée aux administrateurs et responsables. La suppression est réservée aux administrateurs.
 - Déployer et tester les règles sur le projet Firebase réel avant mise en production. Aucune connexion au projet réel, compilation des règles ou recette Firebase n'a été exécutée lors de la préparation de cette archive.
+
+
+V2.1.0 — REFONTE VISUELLE DES FORMULAIRES
+=========================================
+- Habillage premium bleu marine / blanc des formulaires.
+- Champs plus grands, libellés renforcés, espacements réguliers et états de focus visibles.
+- Boutons de validation plus lisibles et cohérents.
+- Tableaux et panneaux harmonisés avec les formulaires.
+- Adaptation mobile : formulaires en une colonne, champs tactiles et tableaux défilants.
+- Les traitements JavaScript, collections Firestore et règles métier de V2.0.0 sont conservés.
+- Le cache du service worker est renouvelé pour forcer la récupération des nouveaux styles.
+
+Cette mise à jour est principalement visuelle. Elle n'a pas été connectée ni testée sur le projet Firebase réel.
+
+
+V2.2.0 — IDENTITÉ GRAPHIQUE MAQUETTE 1
+======================================
+- Harmonisation visuelle des panneaux de saisie avec les fiches terrain A4.
+- Palette bleu marine / blanc / orange, bandeaux et accents de formulaire.
+- Hiérarchie des titres et libellés renforcée.
+- États de focus et boutons de validation harmonisés.
+- Adaptation responsive conservée pour ordinateur, tablette et mobile.
+- Les scripts métier, collections Firestore, règles et mécanismes Firebase ne sont pas modifiés.
+- Cache du service worker renouvelé pour distribuer la nouvelle identité visuelle.
+
+DÉPLOIEMENT
+1. Sauvegarder la version actuellement publiée.
+2. Extraire les fichiers à plat.
+3. Conserver le firebase-config.js propre au projet.
+4. Publier les fichiers statiques puis actualiser la PWA / vider l'ancien cache si nécessaire.
+5. Vérifier l'affichage sur ordinateur et mobile, puis tester les formulaires avec les rôles du site.
+
+Cette version est une mise à jour graphique. Aucune connexion ou recette sur le projet Firebase réel n'a été exécutée.
+
+
+VERSION 2.3.0 — FILTRES AVANCÉS
+- Filtres multi-critères sur les listes de maintenance : recherche, statut, priorité, machine et intervalle de dates.
+- Filtres du parc : recherche, type d'engin, état et site/affectation.
+- Filtres des cycles camions : recherche, période, poste, camion et pelle.
+- Boutons de réinitialisation et interface responsive.
+- Aucun changement du schéma Firestore ni des règles de sécurité.
