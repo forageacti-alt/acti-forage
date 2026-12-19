@@ -1,5 +1,5 @@
-const CACHE="acti-forage-gmao-v1-2-0";
-const ASSETS=["./","./index.html","./styles.css","./app.js","./parc.js","./crud.js","./settings.js","./manifest.webmanifest","./firebase-config.js","./firebase-init.js","./logo-acti-forage.png","./icon-192.png","./icon-512.png","./hero-mine.jpg","./machine-dozer.jpg","./machine-compressor.jpg","./machine-drill.jpg","./machine-excavator.jpg"];
+const CACHE="acti-forage-gmao-v2-0-0";
+const ASSETS=["./","./index.html","./styles.css","./app.js","./parc.js","./crud.js","./settings.js","./audit.js","./maintenance.js","./maintenance-pro.js","./shift-reports.js","./operations.js","./haulage.js","./pilotage.js","./manifest.webmanifest","./firebase-config.js","./firebase-init.js","./logo-acti-forage.png","./icon-192.png","./icon-512.png","./hero-mine.jpg","./machine-dozer.jpg","./machine-compressor.jpg","./machine-drill.jpg","./machine-excavator.jpg"];
 // Installation tolérante : un fichier manquant ne bloque plus l'installation du service worker.
 self.addEventListener("install",event=>{event.waitUntil(caches.open(CACHE).then(cache=>Promise.all(ASSETS.map(url=>cache.add(url).catch(()=>{})))).then(()=>self.skipWaiting()));});
 self.addEventListener("activate",event=>{event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(key=>key!==CACHE).map(key=>caches.delete(key)))).then(()=>self.clients.claim()));});

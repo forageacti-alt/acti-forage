@@ -2,13 +2,13 @@
 const ROLES={admin:"Administrateur",manager:"Responsable maintenance",technician:"Technicien"};
 const ROLE_PAGES={
   admin:null, // toutes les pages
-  manager:["dashboard","equipment","maintenance","workorders","breakdowns","parts","fuel","tires","technicians","operators","reports"],
-  technician:["dashboard","equipment","maintenance","workorders","breakdowns","parts","fuel","tires"]
+  manager:["dashboard","equipment","maintenance","workorders","breakdowns","parts","fuel","tires","technicians","operators","shift","operations","haulage","pilotage","reports","audit"],
+  technician:["dashboard","equipment","maintenance","workorders","breakdowns","parts","fuel","tires","shift","operations","haulage","pilotage","audit"]
 };
-const EQ_TYPES=["FOREUSE","PELLE","DOZER","COMPRESSEUR","CHARGEUSE","CAMION","NIVELEUSE","GROUPE ÉLECTROGÈNE","AUTRE"];
+const EQ_TYPES=["CAMION CATERPILLAR 777","PELLE HYDRAULIQUE","FOREUSE","BULLDOZER","CHARGEUSE","COMPRESSEUR","VÉHICULE LÉGER","GROUPE ÉLECTROGÈNE","NIVELEUSE","AUTRE"];
 const EQ_STATES=["Opérationnelle","En maintenance","En panne"];
 const EQ_TAG={"Opérationnelle":"good","En maintenance":"warn","En panne":"bad"};
-const EQ_IMG={FOREUSE:"machine-drill.jpg",PELLE:"machine-excavator.jpg",DOZER:"machine-dozer.jpg",COMPRESSEUR:"machine-compressor.jpg"};
+const EQ_IMG={FOREUSE:"machine-drill.jpg","PELLE HYDRAULIQUE":"machine-excavator.jpg",BULLDOZER:"machine-dozer.jpg",COMPRESSEUR:"machine-compressor.jpg","CAMION CATERPILLAR 777":"machine-dozer.jpg",CHARGEUSE:"machine-excavator.jpg",NIVELEUSE:"machine-dozer.jpg","GROUPE ÉLECTROGÈNE":"machine-compressor.jpg","VÉHICULE LÉGER":"machine-dozer.jpg"};
 let currentRole=null,parc=[],parcUnsub=null,parcError="",currentPage="dashboard";
 
 function canPage(page){const p=ROLE_PAGES[currentRole];return p===null||(p&&p.includes(page));}
@@ -33,7 +33,7 @@ function refreshParcViews(){if(currentPage==="dashboard"||currentPage==="equipme
 function parcStats(){
   const t=parc.length,ok=parc.filter(e=>e.etat==="Opérationnelle").length,mt=parc.filter(e=>e.etat==="En maintenance").length,pn=parc.filter(e=>e.etat==="En panne").length;
   const cat={Foreuses:0,Pelles:0,Dozers:0,Autres:0};
-  parc.forEach(e=>{if(e.designation==="FOREUSE")cat.Foreuses++;else if(e.designation==="PELLE")cat.Pelles++;else if(e.designation==="DOZER")cat.Dozers++;else cat.Autres++;});
+  parc.forEach(e=>{if(e.designation.includes("FOREUSE"))cat.Foreuses++;else if(e.designation.includes("PELLE"))cat.Pelles++;else if(e.designation.includes("DOZER")||e.designation.includes("BULLDOZER"))cat.Dozers++;else cat.Autres++;});
   return {t,ok,mt,pn,cat};
 }
 function donutGradient(parts,total){
@@ -43,7 +43,7 @@ function donutGradient(parts,total){
 
 function renderEquipment(){
   const w=canWriteParc();
-  const rows=parc.map(e=>`<tr data-id="${esc(e.id)}"><td><b>${esc(e.code)}</b></td><td>${esc(e.designation)}</td><td>${esc(e.marque)} ${esc(e.modele)}</td><td>${esc(e.categorie)}</td><td>${esc(e.site)}</td><td>${e.compteur!=null&&e.compteur!==""?esc(Number(e.compteur).toLocaleString("fr-FR"))+" h":"—"}</td><td><span class="tag ${EQ_TAG[e.etat]||""}">${esc(e.etat)}</span></td>${w?`<td class="row-actions"><button type="button" class="mini" data-eq-edit="${esc(e.id)}">Modifier</button>${currentRole==="admin"?`<button type="button" class="mini danger" data-eq-del="${esc(e.id)}">Supprimer</button>`:""}</td>`:""}</tr>`).join("");
+  const rows=parc.map(e=>`<tr data-id="${esc(e.id)}"><td><b>${esc(e.code)}</b></td><td>${esc(e.designation)}</td><td>${esc(e.marque)} ${esc(e.modele)}</td><td>${esc(e.categorie)}</td><td>${esc(e.site)}</td><td>${e.compteur!=null&&e.compteur!==""?esc(Number(e.compteur).toLocaleString("fr-FR"))+" "+esc(e.compteurUnite||"h"):"—"}</td><td><span class="tag ${EQ_TAG[e.etat]||""}">${esc(e.etat)}</span></td>${w?`<td class="row-actions"><button type="button" class="mini" data-eq-edit="${esc(e.id)}">Modifier</button>${currentRole==="admin"?`<button type="button" class="mini danger" data-eq-del="${esc(e.id)}">Supprimer</button>`:""}</td>`:""}</tr>`).join("");
   const cols=["Code","Type","Marque / modèle","Catégorie","Site","Compteur","État"].concat(w?["Actions"]:[]);
   const body=parcError?`<tr><td class="empty" colspan="${cols.length}">${esc(parcError)}</td></tr>`
     :rows||`<tr><td class="empty" colspan="${cols.length}">Aucune machine enregistrée.${w?" Cliquez sur « + Ajouter » pour créer la première.":""}</td></tr>`;
@@ -71,7 +71,7 @@ function openEquipmentForm(id){
   <label>Type *<select name="designation">${opt(EQ_TYPES,e?e.designation:"FOREUSE")}</select></label>
   ${f("categorie","Catégorie","text",'maxlength="60" placeholder="Forage, Terrassement…"')}
   ${f("marque","Marque","text",'maxlength="60"')}${f("modele","Modèle","text",'maxlength="60"')}${f("serie","N° de série","text",'maxlength="60"')}
-  ${f("site","Site / affectation","text",'maxlength="80"')}${f("compteur","Compteur (heures)","number",'min="0" step="0.1"')}
+  ${f("site","Site / affectation","text",'maxlength="80"')}<label>Unité du compteur<select name="compteurUnite"><option value="h"${(e?.compteurUnite||"h")==="h"?" selected":""}>Heures (h)</option><option value="km"${e?.compteurUnite==="km"?" selected":""}>Kilomètres (km)</option></select></label>${f("compteur","Relevé compteur","number",'min="0" step="0.1"')}
   <label>État *<select name="etat">${opt(EQ_STATES,e?e.etat:"Opérationnelle")}</select></label>
   <label class="wide">Notes<textarea name="notes" maxlength="500" rows="2">${esc(e?e.notes:"")}</textarea></label></div>
   <p class="form-error" id="eq-error" role="alert"></p>
@@ -86,14 +86,14 @@ function openEquipmentForm(id){
     if(!d.code){err.textContent="Le code est obligatoire.";return;}
     if(!/^[A-Z0-9][A-Z0-9._-]*$/.test(d.code)){err.textContent="Code invalide : lettres, chiffres, point, tiret uniquement (ex. ACTI-009).";return;}
     if(!e&&parc.some(x=>x.code===d.code)){err.textContent="Ce code existe déjà.";return;}
-    const doc={code:d.code,designation:d.designation,categorie:(d.categorie||"").trim(),marque:(d.marque||"").trim(),modele:(d.modele||"").trim(),serie:(d.serie||"").trim(),site:(d.site||"").trim(),notes:(d.notes||"").trim(),etat:d.etat,
+    const doc={code:d.code,designation:d.designation,categorie:(d.categorie||"").trim(),marque:(d.marque||"").trim(),modele:(d.modele||"").trim(),serie:(d.serie||"").trim(),site:(d.site||"").trim(),compteurUnite:d.compteurUnite||"h",notes:(d.notes||"").trim(),etat:d.etat,
       compteur:d.compteur===""||d.compteur==null?null:Number(d.compteur),
       updatedAt:firebase.firestore.FieldValue.serverTimestamp(),updatedBy:(window.ACTI_FIREBASE.auth.currentUser||{}).email||""};
     if(doc.compteur!==null&&(!isFinite(doc.compteur)||doc.compteur<0)){err.textContent="Compteur invalide.";return;}
     const btn=form.querySelector('[type="submit"]');btn.disabled=true;err.textContent="";
     try{
       const ref=window.ACTI_FIREBASE.db.collection("equipment").doc(e?e.id:d.code);
-      if(e)await ref.update(doc);else{doc.createdAt=doc.updatedAt;await ref.set(doc);}
+      if(e){await ref.update(doc);await appendAudit("MODIFICATION","Parc machines",e.code,e,doc,"Modification d’équipement");}else{doc.createdAt=doc.updatedAt;await ref.set(doc);await appendAudit("CRÉATION","Parc machines",doc.code,null,doc,"Création d’équipement");}
       m.remove();notify(e?"Machine modifiée.":"Machine ajoutée.");
     }catch(ex){console.error(ex);err.textContent=ex.code==="permission-denied"?"Action refusée : droits insuffisants.":"Enregistrement impossible : "+(ex.message||ex.code);btn.disabled=false;}
   });
@@ -103,7 +103,7 @@ function openEquipmentForm(id){
 async function deleteEquipment(id){
   const e=parc.find(x=>x.id===id);if(!e)return;
   if(!confirm("Supprimer définitivement la machine "+e.code+" ?"))return;
-  try{await window.ACTI_FIREBASE.db.collection("equipment").doc(id).delete();notify("Machine supprimée.");}
+  try{await window.ACTI_FIREBASE.db.collection("equipment").doc(id).delete();await appendAudit("SUPPRESSION","Parc machines",e.code,e,null,"Suppression d’équipement");notify("Machine supprimée.");}
   catch(ex){console.error(ex);notify(ex.code==="permission-denied"?"Suppression refusée : droits insuffisants.":"Suppression impossible.");}
 }
 

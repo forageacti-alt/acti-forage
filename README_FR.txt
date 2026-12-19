@@ -1,122 +1,106 @@
-ACTI-FORAGE SARL – GMAO PRO – CONFIGURATION FIREBASE
+ACTI-FORAGE GMAO PRO V1.8.0 — OPÉRATIONS MINIÈRES
+================================================
 
-Cette version ajoute la configuration Firebase transmise par le propriétaire du projet :
-- Firebase App initialisé
-- Firebase Authentication prêt (persistance locale de session)
-- Cloud Firestore initialisé
-- Firebase Storage initialisé
-- Firebase Analytics chargé et activé uniquement lorsque le contexte le permet
-- Indicateur d'état Firebase dans l'en-tête
+NOUVEAUTÉS
+- Module Opérations minières.
+- Relevés de production par équipement et par poste (Jour/Nuit).
+- Saisie des heures de marche et des heures planifiées.
+- Journal des arrêts planifiés et non planifiés.
+- Calculs indicatifs de disponibilité et d'utilisation à partir des relevés réels.
+- Historique append-only côté application et export CSV / impression PDF.
+- Accès au module pour administrateur, responsable maintenance et technicien.
 
-IMPORTANT : cette étape initialise les SDK. Elle ne prouve pas encore que le projet est joignable,
-que les services sont activés dans la console Firebase, ni que l'authentification ou les données
-fonctionnent de bout en bout. Les formulaires métier ne sont pas encore reliés à Firestore.
+INSTALLATION
+1. Sauvegarder intégralement la version précédente et Firestore.
+2. Décompresser l'archive à plat dans le dossier de publication.
+3. Conserver votre firebase-config.js existant (ne pas remplacer vos clés/projet par un exemple).
+4. Déployer les règles : firebase deploy --only firestore:rules
+5. Publier les fichiers statiques puis forcer l'actualisation du navigateur/PWA.
 
-MISE EN ROUTE
-1. Décompresser le ZIP.
-2. Ouvrir le dossier avec VS Code.
-3. Démarrer avec Live Server (ou héberger sur Firebase Hosting).
-4. Dans Firebase Console, vérifier que Authentication, Firestore et Storage sont activés.
-5. Déployer firestore.rules et storage.rules après validation de la politique de rôles.
+COLLECTIONS FIRESTORE AJOUTÉES
+- productionLogs : relevés de production / activité par machine et poste.
+- equipmentEvents : arrêts planifiés, arrêts non planifiés et remises en service.
+
+SÉCURITÉ ET LIMITES
+- Les nouveaux journaux sont lisibles par le personnel autorisé et créables par les rôles de l'application.
+- Les règles interdisent update/delete depuis le client pour ces deux collections.
+- Les événements append-only côté client ne sont pas inviolables face à un administrateur Firebase ou à un accès privilégié. Une garantie renforcée exige un backend de confiance et des droits IAM adaptés.
+- Les formulaires nécessitent des équipements déjà enregistrés dans equipment.
+- Les indicateurs ne sont pas préremplis avec des chiffres fictifs.
+
+DÉFINITIONS DES INDICATEURS
+- Disponibilité indicative = (heures planifiées - arrêts non planifiés saisis) / heures planifiées.
+- Utilisation indicative = heures de marche saisies / heures planifiées.
+- Production = somme des quantités saisies ; les unités restent affichées par relevé, ne pas additionner des unités différentes pour un KPI officiel.
+- Les arrêts planifiés et non planifiés sont des événements déclaratifs. Éviter les doubles comptes entre relevés de poste et événements.
+- Les formules doivent être validées par la direction du site avant usage contractuel ou HSE.
+
+IMPORTANT
+La version est préparée pour la structure Firebase existante, mais doit être testée sur le projet réel (règles, rôles, indexes éventuels, authentification et écritures). Ne pas publier avant sauvegarde et recette fonctionnelle.
+
+
+V1.9.0 — CYCLES DE TRANSPORT / TONNAGE
+======================================
+NOUVEAUTÉS
+- Saisie des voyages par camion et par poste Jour/Nuit.
+- Association facultative d'une pelle de chargement.
+- Conducteur, destination et charge utile (tonnes).
+- Détail du cycle : attente chargement, chargement, trajet chargé, déchargement, retour à vide.
+- Calcul du cycle total et du rendement indicatif en tonnes/heure.
+- Synthèse par camion, tonnage par poste, historique et export CSV / impression PDF.
+- Collection Firestore haulCycles, lecture personnel, création personnel autorisé, update/delete interdits depuis le client.
+
+INSTALLATION
+1. Sauvegarder V1.8.0 et Firestore.
+2. Extraire les fichiers à plat et conserver firebase-config.js du projet.
+3. Déployer les règles : firebase deploy --only firestore:rules
+4. Publier les fichiers statiques.
+5. Actualiser le navigateur/PWA et vérifier le menu « Cycles camions & tonnage ».
+
+PARAMÉTRAGE ET VALIDATION
+- Le formulaire présente les camions et pelles déjà inscrits dans la collection equipment. Vérifier que leur désignation contient CAMION et PELLE.
+- Le plafond de saisie de charge utile est un garde-fou technique large (300 t), pas une capacité nominale approuvée. Paramétrer les limites par modèle selon la plaque constructeur et les consignes du site.
+- Les cycles sont saisis individuellement. Ne pas interpréter les chiffres comme une production officielle avant rapprochement avec les tickets de pesée, dispatch/FMS et règles de comptage du site.
+- Le rendement t/h est charge utile / durée complète du cycle en heures. Il s'agit d'un indicateur calculé sur les cycles enregistrés, pas d'un KPI contractuel.
+- Les corrections sont à enregistrer comme un nouveau cycle correctif, pas par modification de l'historique.
 
 SÉCURITÉ
-- La configuration Web et son apiKey sont présentes côté navigateur par conception ; elles ne sont
-  pas des mots de passe. Restreindre néanmoins la clé API aux API/domaines nécessaires dans Google Cloud.
-- Ne jamais mettre de clé privée de compte de service dans le navigateur.
-- Les règles Firestore et Storage fournies ici refusent temporairement tout accès. C'est volontaire :
-  il faut définir les rôles et les autorisations avant d'ouvrir les données.
-- Ne pas utiliser en production avant authentification, règles par rôle, tests et sauvegardes.
-
-DONNÉES DU TABLEAU DE BORD
-Les chiffres et activités du tableau de bord sont encore des données de démonstration.
+- Les règles empêchent update/delete client pour haulCycles ; ceci n'empêche pas un administrateur Firebase / compte privilégié d'intervenir. Pour un journal inviolable, prévoir backend de confiance et IAM.
+- Tester les rôles, les règles, les écritures et la lecture sur le projet Firebase réel avant publication.
 
 
-MISE À JOUR V1.0.4 – ÉCRAN DE CONNEXION
-- Écran de connexion conçu selon la maquette ACTI-FORAGE fournie.
-- Authentification e-mail/mot de passe via Firebase Authentication.
-- Option « Se souvenir de moi » (persistance locale ou session).
-- Afficher/masquer le mot de passe.
-- Réinitialisation du mot de passe par e-mail Firebase.
-- L'application et le tableau de bord sont masqués avant authentification.
-- Mise en page responsive téléphone, tablette et ordinateur.
+V2.0.0 — PILOTAGE DE LA PRODUCTION MINIÈRE
+==========================================
+NOUVEAUTÉS
+- Tableau de pilotage consolidé sur 7, 30 ou 90 jours.
+- Tonnage réel consolidé à partir des cycles enregistrés dans haulCycles.
+- Objectifs de tonnage par date et par poste Jour/Nuit dans productionTargets.
+- Comparaison réalisé / objectif, écart en tonnes et alerte indicative sous 90 %.
+- Analyse des performances par camion : voyages, tonnage, cycle moyen et charge moyenne.
+- Analyse des pelles associées aux cycles : voyages et tonnage attribués.
+- Indicateurs des postes Jour/Nuit, heures de marche et rendement indicatif.
+- Export CSV et impression / PDF.
+- Gestion des objectifs réservée aux rôles administrateur et responsable maintenance.
 
-PRÉREQUIS : activer le fournisseur E-mail/Mot de passe dans Firebase Authentication et créer les comptes des utilisateurs depuis la console Firebase. Aucun compte administrateur par défaut n'est créé par cette archive.
+INSTALLATION V2.0.0
+1. Sauvegarder l'archive actuelle et effectuer une sauvegarde Firestore.
+2. Décompresser tous les fichiers à plat, sans sous-dossiers.
+3. Conserver votre firebase-config.js et votre configuration de projet existants.
+4. Déployer les règles mises à jour : firebase deploy --only firestore:rules
+5. Publier les fichiers statiques et actualiser le cache PWA.
+6. Vérifier le menu « Pilotage production », les autorisations et les écritures d'objectifs.
 
+COLLECTION AJOUTÉE
+- productionTargets : un objectif par date et poste. L'identifiant du document est YYYY-MM-DD_jour ou YYYY-MM-DD_nuit. Un nouvel enregistrement sur la même date/poste remplace l'objectif existant.
 
-INSTALLATION SUR PC ET TELEPHONE (PWA)
-- Déployer l'application sur un hébergement HTTPS (Firebase Hosting recommandé).
-- Sur Android/Chrome : appuyer sur « Installer l’application » dans l'écran de connexion, ou utiliser le menu Chrome > Installer l'application.
-- Sur iPhone/iPad : Safari > Partager > Sur l'écran d'accueil.
-- Sur ordinateur : Chrome/Edge > bouton Installer ou menu du navigateur > Installer cette application.
-- Le bouton déclenche la fenêtre native lorsque le navigateur autorise l'installation ; sinon il affiche les instructions adaptées.
-- Le service worker met en cache l'interface et les images pour permettre l'ouverture du shell hors connexion. Les fonctions Firebase nécessitent une connexion réseau pour se synchroniser.
-- L'installation PWA exige HTTPS (sauf localhost).
+MÉTHODE ET LIMITES
+- Le tonnage réel du tableau de bord provient uniquement des cycles haulCycles ; ne pas additionner la productionQuantity de productionLogs aux tonnes des cycles, car les unités et périmètres peuvent se chevaucher.
+- Les performances des pelles sont attribuées uniquement lorsque shovelCode est renseigné dans un cycle.
+- Le rendement global affiché = tonnage des cycles / heures de marche saisies sur la période. Il est indicatif et ne doit pas être assimilé à un KPI contractuel.
+- L'alerte sous 90 % est un seuil applicatif indicatif ; valider le seuil officiel avec la direction du site.
+- Les objectifs ne sont pas préremplis. Les saisir selon les objectifs approuvés par le site.
+- Les résultats ne sont pas des KPI officiels avant rapprochement avec tickets de pesée, dispatch/FMS, consignes de comptage et relevés des équipes.
 
-
-V1.0.6 – AJUSTEMENT AFFICHAGE LOGIN
-- Réduction de la hauteur du panneau de connexion sur ordinateur.
-- Logo, marges, champs et raccourcis mieux proportionnés.
-- Copyright replacé sous le panneau pour éviter le chevauchement.
-- Défilement vertical propre sur les écrans bas et les téléphones.
-- Mise en page adaptée aux écrans 16:9 et aux écrans d'ordinateur plus hauts.
-- Le bouton Installer reste disponible ; l'installation PWA exige HTTPS ou localhost.
-
-
-V1.0.7 – OPTIMISATION MOBILE
-- Formulaire adapté aux petits écrans Android et iPhone.
-- Suppression du débordement horizontal.
-- Champs et bouton de connexion dimensionnés pour le tactile.
-- Raccourcis affichés en grille 2 colonnes sur téléphone.
-- Défilement vertical activé pour les écrans courts.
-- Marges tenant compte des zones de sécurité des téléphones.
-- La version ordinateur V1.0.6 est conservée.
-
-
-V1.0.8 – CORRECTIONS (audit)
-- Structure à plat conservée (aucun sous-dossier) : tous les fichiers sont dans le même dossier et les chemins du code ont été alignés.
-- Icônes PWA 192/512 px (+ maskable) ajoutées : requises pour l'installation Chrome/Android.
-- Service worker : installation tolérante, stratégie réseau d'abord (les mises à jour arrivent), cache de secours hors ligne, SDK Firebase non interceptés.
-- Bouton de déconnexion (clic sur le profil en haut à droite) ; le mot de passe saisi est effacé après connexion/déconnexion.
-- Échappement HTML des données affichées dans les tableaux (prévention XSS avant branchement à Firestore).
-- firebase-config.example.js aligné sur le format réellement utilisé ; firebase.json ajouté (hébergement + règles).
-- Champ de connexion : « Adresse e-mail » (Firebase n'accepte pas de nom d'utilisateur simple).
-
-
-V1.0.9 – RÔLES + PARC MACHINES CONNECTÉ À FIRESTORE
-- Rôles : admin, manager (responsable maintenance), technician. Le rôle est lu dans Firestore, document users/{uid}, champ "role".
-  Un compte sans rôle est refusé à la connexion.
-- Droits : technicien = lecture seule du parc, sans accès à Administration et aux rapports ;
-  responsable = ajout/modification, sans Administration ; admin = tout, y compris la suppression.
-- Module Parc machines : liste en temps réel, ajout, modification, suppression, recherche, export CSV (Excel).
-- Tableau de bord : parc total, états, disponibilité, répartition par catégorie et « État du parc » calculés depuis Firestore.
-  Les autres blocs restent des données de démonstration (mention « démo »).
-- firestore.rules : règles par rôle (users, equipment) ; tout le reste reste fermé. storage.rules inchangé (fermé).
-
-CRÉER LE PREMIER ADMINISTRATEUR (à faire une seule fois)
-1. Console Firebase > Authentication > Utilisateurs : créer le compte (e-mail + mot de passe) et copier son UID.
-2. Console Firebase > Firestore Database : créer (mode production) si ce n'est pas fait.
-3. Créer la collection "users", document dont l'ID est l'UID copié, avec le champ role (string) = admin.
-4. Déployer les règles : firebase deploy --only firestore:rules   (ou copier firestore.rules dans l'onglet Règles de la console).
-5. Pour les autres utilisateurs : créer le compte dans Authentication, puis ajouter users/{uid} avec role = manager ou technician.
-
-
-V1.1.0 – PANNES ET ORDRES DE TRAVAIL CONNECTÉS À FIRESTORE
-- Pannes (collection "breakdowns") : référence automatique PAN-AAAA-0001, machine choisie dans le parc, priorité, statut, diagnostic.
-  Tout le personnel (technicien inclus) peut déclarer et mettre à jour ; suppression réservée à l'admin.
-- Ordres de travail (collection "workorders") : référence automatique OT-AAAA-0001, type, responsable, échéance, statut.
-  Création/modification : admin et responsable. Un technicien peut seulement changer le statut et les notes (imposé aussi par les règles).
-- Filtre par statut, recherche, export CSV sur les deux modules.
-- La numérotation utilise la collection "counters" (documents "breakdowns" et "workorders"), créée automatiquement.
-- Les règles firestore.rules ont changé : REDÉPLOYER (firebase deploy --only firestore:rules).
-- Limite connue : déclarer une panne ne change pas encore l'état de la machine dans le parc (à relier à l'étape suivante).
-
-
-V1.2.0 – PARAMÈTRES DU SYSTÈME (gestion des utilisateurs)
-- Seul le PREMIER ADMINISTRATEUR se crée à la main dans Firestore (users/<UID> avec role = admin). Voir les étapes ci-dessus.
-- Tous les autres comptes se créent dans le menu « Paramètres du système » (réservé à l'admin) : nom, e-mail, mot de passe initial, rôle.
-  Le compte est créé dans Firebase Authentication ET dans Firestore (users/<UID>) en une seule action ; l'admin reste connecté.
-- Dans la même page : changer le rôle, désactiver/réactiver un compte (un compte désactivé ne peut plus entrer), envoyer un e-mail de réinitialisation du mot de passe.
-- Un admin ne peut pas se désactiver, changer son propre rôle ni supprimer son profil (garde-fou aussi dans firestore.rules).
-- Le profil du premier admin se complète automatiquement (e-mail, nom) à sa première connexion.
-- Prérequis : Authentication > Méthode de connexion > E-mail/Mot de passe activé.
-- Les règles ont changé : REDÉPLOYER firestore.rules.
+SÉCURITÉ
+- Les objectifs sont lisibles par le personnel autorisé ; leur création/modification est réservée aux administrateurs et responsables. La suppression est réservée aux administrateurs.
+- Déployer et tester les règles sur le projet Firebase réel avant mise en production. Aucune connexion au projet réel, compilation des règles ou recette Firebase n'a été exécutée lors de la préparation de cette archive.

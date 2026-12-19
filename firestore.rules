@@ -53,7 +53,9 @@ service cloud.firestore {
       return d.ref is string && d.machine is string && d.machine.size() > 0 && d.machine.size() <= 30
         && d.incident is string && d.incident.size() > 0 && d.incident.size() <= 150
         && d.statut in ["Déclarée", "À diagnostiquer", "En cours", "Résolue"]
-        && d.priorite in ["Basse", "Moyenne", "Haute", "Critique"];
+        && d.priorite in ["Basse", "Moyenne", "Haute", "Critique"]
+        && (d.get("meterAtFailure", null) == null || (d.meterAtFailure is number && d.meterAtFailure >= 0))
+        && (d.get("downtimeHours", null) == null || (d.downtimeHours is number && d.downtimeHours >= 0));
     }
 
     // Ordres de travail : création/modification responsable+admin ;
@@ -80,9 +82,255 @@ service cloud.firestore {
       allow update: if isStaff() && name in ["breakdowns", "workorders"] && request.resource.data.n == resource.data.n + 1;
     }
 
+    // Plans de maintenance préventive : lecture du personnel, gestion réservée aux responsables.
+    match /maintenancePlans/{id} {
+      allow read: if isStaff();
+      allow create, update: if isManager() && validMaintenancePlan(request.resource.data);
+      allow delete: if isAdmin();
+    }
+    function validMaintenancePlan(d) {
+      return d.machine is string && d.machine.size() > 0 && d.machine.size() <= 30
+        && d.title is string && d.title.size() > 0 && d.title.size() <= 120
+        && d.intervalHours is number && d.intervalHours >= 0
+        && d.intervalDays is number && d.intervalDays >= 0
+        && (d.intervalHours > 0 || d.intervalDays > 0)
+        && d.lastServiceHours is number && d.lastServiceHours >= 0
+        && d.lastServiceDate is string
+        && d.active is bool;
+    }
+
+    // Historique des maintenances : ajout uniquement, aucune modification/suppression.
+    match /maintenanceHistory/{id} {
+      allow read: if isStaff();
+      allow create: if isManager()
+        && request.resource.data.machine is string
+        && request.resource.data.title is string
+        && request.resource.data.serviceDate is string
+        && request.resource.data.meter is number && request.resource.data.meter >= 0
+        && request.resource.data.completedBy == request.auth.token.email
+        && request.resource.data.completedAt == request.time;
+      allow update, delete: if false;
+    }
+
+    // Magasin des pièces : lecture du personnel, gestion responsable/admin.
+    match /spareParts/{id} {
+      allow read: if isStaff();
+      allow create, update: if isManager()
+        && request.resource.data.code is string && request.resource.data.code.size() > 0
+        && request.resource.data.code.size() <= 30
+        && request.resource.data.name is string && request.resource.data.name.size() > 0
+        && request.resource.data.name.size() <= 100
+        && request.resource.data.stock is number && request.resource.data.stock >= 0
+        && request.resource.data.minStock is number && request.resource.data.minStock >= 0
+        && request.resource.data.unitCost is number && request.resource.data.unitCost >= 0;
+      allow delete: if isAdmin();
+    }
+
+    // Mouvements de stock : événements historisés, non modifiables/supprimables.
+    match /partMovements/{id} {
+      allow read: if isStaff();
+      allow create: if isManager()
+        && request.resource.data.partId is string
+        && request.resource.data.partCode is string
+        && request.resource.data.partName is string
+        && request.resource.data.kind in ["IN", "OUT"]
+        && request.resource.data.quantity is number && request.resource.data.quantity > 0
+        && request.resource.data.reason is string
+        && request.resource.data.createdBy == request.auth.token.email
+        && request.resource.data.createdAt == request.time;
+      allow update, delete: if false;
+    }
+
+    // Coûts de maintenance : lecture personnel, saisie responsable/admin.
+    match /maintenanceCosts/{id} {
+      allow read: if isStaff();
+      allow create: if isManager()
+        && request.resource.data.date is string
+        && request.resource.data.category is string
+        && request.resource.data.description is string
+        && request.resource.data.description.size() > 0
+        && request.resource.data.amount is number && request.resource.data.amount >= 0
+        && request.resource.data.createdBy == request.auth.token.email
+        && request.resource.data.createdAt == request.time;
+      allow update: if isManager()
+        && request.resource.data.date is string
+        && request.resource.data.amount is number && request.resource.data.amount >= 0;
+      allow delete: if isAdmin();
+    }
+
+    // Journal de traçabilité : lecture du personnel, création uniquement par son propre compte.
+    // Aucune règle update/delete : les événements sont append-only depuis le client.
+    match /audit_logs/{id} {
+      allow read: if isStaff();
+      allow create: if isStaff()
+        && request.resource.data.actor is map
+        && request.resource.data.actor.uid == request.auth.uid
+        && request.resource.data.actor.email is string
+        && request.resource.data.actor.role == role()
+        && request.resource.data.action in ["CONNEXION", "DÉCONNEXION", "CRÉATION", "MODIFICATION", "SUPPRESSION"]
+        && request.resource.data.entity is string
+        && request.resource.data.entity.size() > 0
+        && request.resource.data.entity.size() <= 80
+        && request.resource.data.entityId is string
+        && request.resource.data.details is string
+        && request.resource.data.createdAt == request.time;
+      allow update, delete: if false;
+    }
+
+    // Relèves de poste V1.7.0 : comptes rendus historisés, lecture du personnel, création par le personnel.
+    // Les rapports ne sont pas modifiables/supprimables depuis le client afin de préserver la passation.
+    match /shiftReports/{id} {
+      allow read: if isStaff();
+      allow create: if isStaff()
+        && request.resource.data.shiftDate is string
+        && request.resource.data.shift in ["Jour", "Nuit"]
+        && request.resource.data.team is string && request.resource.data.team.size() > 0 && request.resource.data.team.size() <= 80
+        && request.resource.data.supervisor is string && request.resource.data.supervisor.size() > 0 && request.resource.data.supervisor.size() <= 100
+        && request.resource.data.createdBy == request.auth.token.email
+        && request.resource.data.createdByUid == request.auth.uid
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.fuelLitres is number && request.resource.data.fuelLitres >= 0
+        && request.resource.data.teamHours is number && request.resource.data.teamHours >= 0
+        && request.resource.data.machinesStatus is string && request.resource.data.machinesStatus.size() <= 1800
+        && request.resource.data.workCompleted is string && request.resource.data.workCompleted.size() <= 1800
+        && request.resource.data.incidents is string && request.resource.data.incidents.size() <= 1800
+        && request.resource.data.pending is string && request.resource.data.pending.size() <= 1800
+        && request.resource.data.safety is string && request.resource.data.safety.size() <= 1200;
+      allow update, delete: if false;
+    }
+
+    // V1.8.0 — événements d'exploitation et relevés de production.
+    // Historique append-only depuis le client ; corrections via un événement correctif.
+    match /equipmentEvents/{id} {
+      allow read: if isStaff();
+      allow create: if isStaff()
+        && request.resource.data.machine is string
+        && request.resource.data.machine.size() > 0
+        && request.resource.data.kind in ["ARRÊT PLANIFIÉ", "ARRÊT NON PLANIFIÉ", "REMISE EN SERVICE"]
+        && request.resource.data.eventDate is string
+        && request.resource.data.durationHours is number
+        && request.resource.data.durationHours >= 0
+        && request.resource.data.reason is string
+        && request.resource.data.reason.size() <= 1200
+        && request.resource.data.createdBy == request.auth.token.email
+        && request.resource.data.createdByUid == request.auth.uid
+        && request.resource.data.createdAt == request.time;
+      allow update, delete: if false;
+    }
+    match /productionLogs/{id} {
+      allow read: if isStaff();
+      allow create: if isStaff()
+        && request.resource.data.machine is string
+        && request.resource.data.machine.size() > 0
+        && request.resource.data.logDate is string
+        && request.resource.data.shift in ["Jour", "Nuit"]
+        && request.resource.data.operatingHours is number
+        && request.resource.data.operatingHours >= 0
+        && request.resource.data.operatingHours <= 24
+        && request.resource.data.scheduledHours is number
+        && request.resource.data.scheduledHours >= 0
+        && request.resource.data.scheduledHours <= 24
+        && request.resource.data.productionQuantity is number
+        && request.resource.data.productionQuantity >= 0
+        && request.resource.data.unit is string
+        && request.resource.data.createdBy == request.auth.token.email
+        && request.resource.data.createdByUid == request.auth.uid
+        && request.resource.data.createdAt == request.time;
+      allow update, delete: if false;
+    }
+
+    // V1.9.0 — cycles de transport et tonnage des camions miniers.
+    // Journal append-only depuis le client ; corrections via un nouvel événement.
+    match /haulCycles/{id} {
+      allow read: if isStaff();
+      allow create: if isStaff()
+        && request.resource.data.tripDate is string
+        && request.resource.data.shift in ["Jour", "Nuit"]
+        && request.resource.data.truckCode is string
+        && request.resource.data.truckCode.size() > 0
+        && request.resource.data.truckCode.size() <= 40
+        && request.resource.data.operator is string
+        && request.resource.data.operator.size() > 0
+        && request.resource.data.operator.size() <= 100
+        && request.resource.data.destination is string
+        && request.resource.data.destination.size() > 0
+        && request.resource.data.destination.size() <= 100
+        && request.resource.data.payloadTonnes is number
+        && request.resource.data.payloadTonnes > 0
+        && request.resource.data.payloadTonnes <= 300
+        && request.resource.data.cycleMinutes is number
+        && request.resource.data.cycleMinutes > 0
+        && request.resource.data.cycleMinutes <= 3000
+        && request.resource.data.tonnesPerHour is number
+        && request.resource.data.tonnesPerHour >= 0
+        && request.resource.data.createdBy == request.auth.token.email
+        && request.resource.data.createdByUid == request.auth.uid
+        && request.resource.data.createdAt == request.time;
+      allow update, delete: if false;
+    }
+
+    // V2.0.0 — objectifs de tonnage par date et poste. Modification réservée aux responsables.
+    match /productionTargets/{id} {
+      allow read: if isStaff();
+      allow create: if isManager()
+        && validProductionTarget(request.resource.data)
+        && id == request.resource.data.targetDate + "_" + (request.resource.data.shift == "Jour" ? "jour" : "nuit");
+      allow update: if isManager()
+        && validProductionTarget(request.resource.data)
+        && id == request.resource.data.targetDate + "_" + (request.resource.data.shift == "Jour" ? "jour" : "nuit")
+        && request.resource.data.createdAt == resource.data.createdAt;
+      allow delete: if isAdmin();
+    }
+    function validProductionTarget(d) {
+      return d.targetDate is string
+        && d.shift in ["Jour", "Nuit"]
+        && d.targetTonnes is number && d.targetTonnes > 0 && d.targetTonnes <= 1000000
+        && d.createdBy is string && d.createdBy.size() > 0
+        && d.createdByUid == request.auth.uid
+        && d.updatedAt == request.time
+        && d.createdAt is timestamp;
+    }
+
     // Tout le reste reste fermé tant que les modules correspondants ne sont pas écrits.
     match /{document=**} {
       allow read, write: if false;
     }
+
+    // Registres opérationnels V1.6.0 : carburant, pneus et ressources humaines.
+    match /fuelLogs/{id} {
+      allow read: if isStaff();
+      allow create: if isStaff()
+        && request.resource.data.machine is string
+        && request.resource.data.product in ["Diesel", "Huile moteur", "Huile hydraulique", "Liquide de refroidissement", "Graisse"]
+        && request.resource.data.quantity is number && request.resource.data.quantity > 0
+        && request.resource.data.date is string
+        && request.resource.data.createdBy == request.auth.token.email
+        && request.resource.data.createdAt == request.time;
+      allow update: if isManager();
+      allow delete: if isAdmin();
+    }
+    match /tires/{id} {
+      allow read: if isStaff();
+      allow create, update: if isManager()
+        && request.resource.data.serial is string && request.resource.data.serial.size() > 0
+        && request.resource.data.serial.size() <= 60
+        && request.resource.data.status in ["En stock", "En service", "À contrôler", "Réformé"];
+      allow delete: if isAdmin();
+    }
+    match /technicians/{id} {
+      allow read: if isStaff();
+      allow create, update: if isManager()
+        && request.resource.data.name is string && request.resource.data.name.size() > 0
+        && request.resource.data.name.size() <= 100;
+      allow delete: if isAdmin();
+    }
+    match /operators/{id} {
+      allow read: if isStaff();
+      allow create, update: if isManager()
+        && request.resource.data.name is string && request.resource.data.name.size() > 0
+        && request.resource.data.name.size() <= 100;
+      allow delete: if isAdmin();
+    }
+
   }
 }

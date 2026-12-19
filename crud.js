@@ -15,6 +15,8 @@ const CRUD={
    {k:"statut",l:"Statut *",t:"select",opts:["Déclarée","À diagnostiquer","En cours","Résolue"],def:"Déclarée"},
    {k:"dateDeclaration",l:"Date de déclaration",t:"date",def:today},
    {k:"diagnostic",l:"Diagnostic / cause",t:"textarea",max:500,wide:true},
+   {k:"meterAtFailure",l:"Compteur à la panne (h)",t:"number"},
+   {k:"downtimeHours",l:"Durée d'immobilisation (h)",t:"number"},
    {k:"notes",l:"Notes",t:"textarea",max:500,wide:true}],
   cols:[["ref","Référence"],["machine","Machine"],["incident","Incident"],["priorite","Priorité",1],["dateDeclaration","Date",0,fmtDate],["statut","Statut",1]]
  },
@@ -33,6 +35,26 @@ const CRUD={
    {k:"statut",l:"Statut *",t:"select",opts:["Planifié","En cours","Terminé","Annulé"],def:"Planifié"},
    {k:"notes",l:"Notes",t:"textarea",max:500,wide:true}],
   cols:[["ref","Référence"],["machine","Machine"],["travail","Travail"],["responsable","Responsable"],["dateEcheance","Échéance",0,fmtDate],["priorite","Priorité",1],["statut","Statut",1]]
+ },
+ fuel:{
+  collection:"fuelLogs",counter:"fuelLogs",prefix:"CARB",title:"Carburant & lubrifiants",sub:"Ravitaillements, consommation et suivi par équipement.",noun:"ravitaillement",statusField:"product",statuses:["Diesel","Huile moteur","Huile hydraulique","Liquide de refroidissement","Graisse"],create:["admin","manager","technician"],edit:["admin","manager"],del:["admin"],
+  fields:[{k:"date",l:"Date *",t:"date",def:today,req:true},{k:"machine",l:"Machine *",t:"select",opts:parcCodes,req:true},{k:"product",l:"Produit *",t:"select",opts:["Diesel","Huile moteur","Huile hydraulique","Liquide de refroidissement","Graisse"],req:true},{k:"quantity",l:"Quantité *",t:"number",req:true},{k:"unit",l:"Unité",t:"select",opts:["L","kg","unité"],def:"L"},{k:"meter",l:"Compteur (h/km)",t:"number"},{k:"operator",l:"Conducteur / demandeur",t:"text",max:80},{k:"supplier",l:"Fournisseur / station",t:"text",max:100},{k:"unitCost",l:"Prix unitaire (GNF par unité)",t:"number"},{k:"notes",l:"Observations",t:"textarea",max:300,wide:true}],
+  cols:[["ref","Référence"],["date","Date",0,fmtDate],["machine","Machine"],["product","Produit"],["quantity","Quantité (L)"],["meter","Compteur"],["operator","Conducteur"]]
+ },
+ tires:{
+  collection:"tires",counter:"tires",prefix:"PNEU",title:"Pneumatiques",sub:"Cycle de vie, positions, permutations et coûts des pneus.",noun:"pneumatique",statusField:"status",statuses:["En stock","En service","À contrôler","Réformé"],create:["admin","manager"],edit:["admin","manager","technician"],del:["admin"],
+  fields:[{k:"serial",l:"N° de série *",t:"text",req:true,max:60},{k:"machine",l:"Machine",t:"select",opts:parcCodes},{k:"position",l:"Position",t:"text",max:30},{k:"brand",l:"Marque",t:"text",max:60},{k:"dimension",l:"Dimension",t:"text",max:40},{k:"mountDate",l:"Date de montage",t:"date"},{k:"meterAtMount",l:"Compteur au montage (h/km)",t:"number"},{k:"status",l:"État *",t:"select",opts:["En stock","En service","À contrôler","Réformé"],def:"En stock"},{k:"pressure",l:"Pression mesurée",t:"number"},{k:"cost",l:"Coût d'achat (GNF)",t:"number"},{k:"notes",l:"Historique / observations",t:"textarea",max:400,wide:true}],
+  cols:[["ref","Référence"],["serial","N° série"],["machine","Machine"],["position","Position"],["dimension","Dimension"],["status","État",1]]
+ },
+ technicians:{
+  collection:"technicians",counter:"technicians",prefix:"TECH",title:"Techniciens",sub:"Compétences, habilitations et disponibilité des équipes techniques.",noun:"technicien",statusField:"status",statuses:["Actif","Indisponible","Inactif"],create:["admin","manager"],edit:["admin","manager"],del:["admin"],
+  fields:[{k:"name",l:"Nom complet *",t:"text",req:true,max:100},{k:"employeeId",l:"Matricule",t:"text",max:30},{k:"specialty",l:"Spécialité",t:"select",opts:["Mécanique engins","Électricité","Hydraulique","Moteur diesel","Pneumatique","Soudure","Instrumentation","Polyvalent"]},{k:"phone",l:"Téléphone",t:"text",max:30},{k:"shift",l:"Équipe / poste",t:"select",opts:["Jour","Nuit","Rotation A","Rotation B","Rotation C"]},{k:"certifications",l:"Habilitations",t:"textarea",max:300,wide:true},{k:"status",l:"Statut",t:"select",opts:["Actif","Indisponible","Inactif"],def:"Actif"}],
+  cols:[["ref","Code"],["name","Nom"],["specialty","Spécialité"],["shift","Équipe"],["phone","Téléphone"],["status","Statut",1]]
+ },
+ operators:{
+  collection:"operators",counter:"operators",prefix:"COND",title:"Opérateurs & conducteurs",sub:"Affectations, catégories d'engins autorisées et suivi des équipes.",noun:"opérateur",statusField:"status",statuses:["Actif","Suspendu","Inactif"],create:["admin","manager"],edit:["admin","manager"],del:["admin"],
+  fields:[{k:"name",l:"Nom complet *",t:"text",req:true,max:100},{k:"employeeId",l:"Matricule",t:"text",max:30},{k:"machine",l:"Machine affectée",t:"select",opts:parcCodes},{k:"qualification",l:"Qualification / permis",t:"text",max:100},{k:"shift",l:"Équipe / poste",t:"select",opts:["Jour","Nuit","Rotation A","Rotation B","Rotation C"]},{k:"phone",l:"Téléphone",t:"text",max:30},{k:"status",l:"Statut",t:"select",opts:["Actif","Suspendu","Inactif"],def:"Actif"}],
+  cols:[["ref","Code"],["name","Nom"],["machine","Machine"],["qualification","Habilitation"],["shift","Équipe"],["status","Statut",1]]
  }
 };
 const crudState={};Object.keys(CRUD).forEach(k=>crudState[k]={items:[],unsub:null,error:"",filter:""});
@@ -97,7 +119,7 @@ function openCrudForm(k,id){
     if(f.t==="select"){let o=typeof f.opts==="function"?f.opts():f.opts;if(v&&!o.includes(v))o=[v].concat(o);
       inner=`<select name="${f.k}"${dis}>${f.req&&!v?'<option value="">— choisir —</option>':""}${o.map(x=>`<option${x===v?" selected":""}>${esc(x)}</option>`).join("")}</select>`;}
     else if(f.t==="textarea")inner=`<textarea name="${f.k}" rows="2" maxlength="${f.max||500}"${dis}>${esc(v)}</textarea>`;
-    else inner=`<input name="${f.k}" type="${f.t}" value="${esc(v)}"${f.max?` maxlength="${f.max}"`:""}${dis}>`;
+    else inner=`<input name="${f.k}" type="${f.t}" value="${esc(v)}"${f.t==="number"?' min="0" step="0.1"':''}${f.max?` maxlength="${f.max}"`:""}${dis}>`;
     return `<label class="${f.wide?"wide":""}">${f.l}${inner}</label>`;
   };
   const m=document.createElement("div");m.className="modal-back";m.id="eq-modal";
@@ -110,7 +132,7 @@ function openCrudForm(k,id){
     const d={};
     for(const f of c.fields){
       if(techOnly&&!c.techFields.includes(f.k))continue;
-      const raw=form.elements[f.k];d[f.k]=(raw.value||"").trim();
+      const raw=form.elements[f.k];d[f.k]=f.t==="number"?(raw.value===""?null:Number(raw.value)):(raw.value||"").trim();
       if(f.req&&!d[f.k]){err.textContent="Champ obligatoire : "+f.l.replace(" *","")+".";return;}
     }
     d.updatedAt=firebase.firestore.FieldValue.serverTimestamp();
@@ -118,8 +140,8 @@ function openCrudForm(k,id){
     const btn=form.querySelector('[type="submit"]');btn.disabled=true;err.textContent="";
     try{
       const db=window.ACTI_FIREBASE.db;
-      if(it)await db.collection(c.collection).doc(it.id).update(d);
-      else{const ref=await nextRef(k);d.ref=ref;d.createdAt=d.updatedAt;d.createdBy=d.updatedBy;await db.collection(c.collection).doc(ref).set(d);}
+      if(it){await db.collection(c.collection).doc(it.id).update(d);await appendAudit("MODIFICATION",c.title,it.ref,it,d,`Modification de ${c.noun}`);}
+      else{let ref;if(["breakdowns","workorders"].includes(k)){ref=await nextRef(k);d.ref=ref;await db.collection(c.collection).doc(ref).set({...d,createdAt:d.updatedAt,createdBy:d.updatedBy});}else{const docRef=db.collection(c.collection).doc();ref=docRef.id;d.ref=ref;await docRef.set({...d,createdAt:d.updatedAt,createdBy:d.updatedBy});}await appendAudit("CRÉATION",c.title,ref,null,d,`Création de ${c.noun}`);}
       m.remove();notify(it?"Modification enregistrée.":"Enregistré.");
     }catch(ex){console.error(ex);err.textContent=ex.code==="permission-denied"?"Action refusée : droits insuffisants.":"Enregistrement impossible : "+(ex.message||ex.code);btn.disabled=false;}
   });
@@ -129,7 +151,7 @@ function openCrudForm(k,id){
 async function deleteCrud(k,id){
   const it=crudState[k].items.find(x=>x.id===id);if(!it)return;
   if(!confirm("Supprimer définitivement "+it.ref+" ?"))return;
-  try{await window.ACTI_FIREBASE.db.collection(CRUD[k].collection).doc(id).delete();notify("Supprimé.");}
+  try{await window.ACTI_FIREBASE.db.collection(CRUD[k].collection).doc(id).delete();await appendAudit("SUPPRESSION",CRUD[k].title,it.ref,it,null,`Suppression de ${CRUD[k].noun}`);notify("Supprimé.");}
   catch(ex){console.error(ex);notify(ex.code==="permission-denied"?"Suppression refusée : droits insuffisants.":"Suppression impossible.");}
 }
 
