@@ -5,7 +5,7 @@
   };
 
   if (!window.firebase || !window.ACTI_FIREBASE_CONFIG) {
-    status("error", "SDK Firebase indisponible");
+    status("error", "SDK Cloud indisponible");
     return;
   }
 
@@ -31,14 +31,14 @@
     auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL).catch(() => {});
 
     window.ACTI_FIREBASE = { app, auth, db };
-    status("ready", "SDK Firebase initialisé – en attente d'authentification");
+    status("ready", "SDK Cloud initialisé – en attente d'authentification");
     auth.onAuthStateChanged(user => {
       window.ACTI_FIREBASE_USER = user || null;
       status(user ? "authenticated" : "unauthenticated",
-        user ? "Connecté à Firebase" : "Firebase initialisé – utilisateur non connecté");
+        user ? "Connecté au Cloud" : "Cloud initialisé – utilisateur non connecté");
     });
   } catch (error) {
-    console.error("Erreur d'initialisation Firebase :", error);
-    status("error", "Initialisation Firebase impossible : " + (error.message || "erreur inconnue"));
+    console.error("Erreur d'initialisation Cloud :", error);
+    status("error", "Initialisation Cloud impossible : " + (error.message || "erreur inconnue"));
   }
 })();

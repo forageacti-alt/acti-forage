@@ -59,8 +59,8 @@ function donutGradient(parts,total){
 
 function renderEquipment(){
   const w=canWriteParc();
-  const rows=parc.map(e=>`<tr data-id="${esc(e.id)}" data-state="${esc(e.etat||"")}" data-site="${esc(e.site||"")}" data-type="${esc(e.designation||"")}"><td><b>${esc(e.code)}</b></td><td>${esc(e.designation)}</td><td>${esc(e.marque)} ${esc(e.modele)}</td><td>${esc(e.categorie)}</td><td>${esc(e.site)}</td><td>${e.compteur!=null&&e.compteur!==""?esc(Number(e.compteur).toLocaleString("fr-FR"))+" "+esc(e.compteurUnite||"h"):"—"}</td><td><span class="tag ${EQ_TAG[e.etat]||""}">${esc(e.etat)}</span></td>${w?`<td class="row-actions"><button type="button" class="mini" data-eq-edit="${esc(e.id)}">Modifier</button>${currentRole==="admin"?`<button type="button" class="mini danger" data-eq-del="${esc(e.id)}">Supprimer</button>`:""}</td>`:""}</tr>`).join("");
-  const cols=["Code","Type","Marque / modèle","Catégorie","Site","Compteur","État"].concat(w?["Actions"]:[]);
+  const rows=parc.map(e=>`<tr data-id="${esc(e.id)}" data-state="${esc(e.etat||"")}" data-site="${esc(e.site||"")}" data-type="${esc(e.designation||"")}"><td class="eq-photo"><button type="button" class="eq-thbtn" data-ph-open="eq" data-id="${esc(e.id)}" title="Agrandir la photo"><img class="eq-th" src="${e.photos&&e.photos[0]?e.photos[0].thumb:eqImage(e.designation)}" alt="${esc(e.designation)}"></button></td><td><b>${esc(e.code)}</b></td><td>${esc(e.designation)}</td><td>${esc(e.marque)} ${esc(e.modele)}</td><td>${esc(e.categorie)}</td><td>${esc(e.site)}</td><td>${e.compteur!=null&&e.compteur!==""?esc(Number(e.compteur).toLocaleString("fr-FR"))+" "+esc(e.compteurUnite||"h"):"—"}</td><td><span class="tag ${EQ_TAG[e.etat]||""}">${esc(e.etat)}</span></td>${w?`<td class="row-actions"><button type="button" class="mini" data-eq-edit="${esc(e.id)}">Modifier</button>${currentRole==="admin"?`<button type="button" class="mini danger" data-eq-del="${esc(e.id)}">Supprimer</button>`:""}</td>`:""}</tr>`).join("");
+  const cols=["Photo","Code","Type","Marque / modèle","Catégorie","Site","Compteur","État"].concat(w?["Actions"]:[]);
   const body=parcError?`<tr><td class="empty" colspan="${cols.length}">${esc(parcError)}</td></tr>`
     :rows||`<tr><td class="empty" colspan="${cols.length}">Aucune machine enregistrée.${w?" Cliquez sur « + Ajouter » pour créer la première.":""}</td></tr>`;
   const sites=[...new Set(parc.map(e=>e.site).filter(Boolean))].sort(),types=[...new Set(parc.map(e=>e.designation).filter(Boolean))].sort();
@@ -85,7 +85,7 @@ function exportParc(){
   a.download="parc-machines-"+localISODate()+".csv";document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
 }
 
-function openEquipmentForm(id){
+function openEquipmentForm(id,pre){
   const e=id?parc.find(x=>x.id===id):null;
   if(id&&!e)return;
   const opt=(list,v)=>list.map(o=>`<option${o===v?" selected":""}>${esc(o)}</option>`).join("");
@@ -93,19 +93,22 @@ function openEquipmentForm(id){
   const m=document.createElement("div");m.className="modal-back";m.id="eq-modal";
   m.innerHTML=`<form class="modal" novalidate><h3>${e?"Modifier la machine":"Nouvelle machine"}</h3><div class="form-grid">
   ${f("code","Code *","text",'required maxlength="30" placeholder="ACTI-009"'+(e?" readonly":""))}
-  <label>Type *<select name="designation">${opt(EQ_TYPES,e?e.designation:"FOREUSE")}</select></label>
+  <label>Type *<select name="designation" data-qc-list="eqTypes">${opt(EQ_TYPES,e?e.designation:((pre&&pre.designation)||"FOREUSE"))}</select></label>
   ${f("categorie","Catégorie","text",'maxlength="60" placeholder="Forage, Terrassement…"')}
   ${f("marque","Marque","text",'maxlength="60"')}${f("modele","Modèle","text",'maxlength="60"')}${f("serie","N° de série","text",'maxlength="60"')}
   ${f("site","Site / affectation","text",'maxlength="80"')}<label>Unité du compteur<select name="compteurUnite"><option value="h"${(e?.compteurUnite||"h")==="h"?" selected":""}>Heures (h)</option><option value="km"${e?.compteurUnite==="km"?" selected":""}>Kilomètres (km)</option></select></label>${f("compteur","Relevé compteur","number",'min="0" step="0.1"')}
   <label>État *<select name="etat">${opt(EQ_STATES,e?e.etat:"Opérationnelle")}</select></label>
+  ${phBlock("Photos de la machine (3 max)")}
   <label class="wide">Notes<textarea name="notes" maxlength="500" rows="2">${esc(e?e.notes:"")}</textarea></label></div>
   <p class="form-error" id="eq-error" role="alert"></p>
   <div class="modal-actions"><button type="button" class="action ghost" data-eq-cancel>Annuler</button><button type="submit" class="action">Enregistrer</button></div></form>`;
   document.body.appendChild(m);
   const form=m.querySelector("form"),err=m.querySelector("#eq-error");
+  const ph=phBind(form,e&&e.photos,3);
   m.addEventListener("click",ev=>{if(ev.target===m||ev.target.closest("[data-eq-cancel]"))m.remove();});
   form.addEventListener("submit",async ev=>{
     ev.preventDefault();
+    if(ph&&ph.busy()){err.textContent="Une photo est en cours de traitement, patientez un instant.";return;}
     const d=Object.fromEntries(new FormData(form).entries());
     d.code=(d.code||"").trim().toUpperCase();
     if(!d.code){err.textContent="Le code est obligatoire.";return;}
@@ -118,8 +121,9 @@ function openEquipmentForm(id){
     if(e&&doc.compteur!==null&&e.compteur!=null&&doc.compteur<Number(e.compteur)&&currentRole!=="admin"){err.textContent="Le compteur ne peut pas diminuer (relevé précédent : "+e.compteur+"). Seul un administrateur peut corriger une erreur.";return;}
     const btn=form.querySelector('[type="submit"]');btn.disabled=true;err.textContent="";
     try{
+      if(ph)doc.photos=await phSave(ph,"equipment");
       const ref=window.ACTI_FIREBASE.db.collection("equipment").doc(e?e.id:d.code);
-      if(e){await ref.update(doc);await appendAudit("MODIFICATION","Parc machines",e.code,e,doc,"Modification d’équipement");}else{doc.createdAt=doc.updatedAt;await ref.set(doc);await appendAudit("CRÉATION","Parc machines",doc.code,null,doc,"Création d’équipement");}
+      if(e){await ref.update(doc);await appendAudit("MODIFICATION","Parc machines",e.code,phAudit(e),phAudit(doc),"Modification d’équipement");}else{doc.createdAt=doc.updatedAt;await ref.set(doc);await appendAudit("CRÉATION","Parc machines",doc.code,null,phAudit(doc),"Création d’équipement");window.dispatchEvent(new CustomEvent("qc:created",{detail:{kind:"equipment",value:doc.code,label:doc.code+" — "+doc.designation}}));}
       m.remove();notify(e?"Machine modifiée.":"Machine ajoutée.");
     }catch(ex){console.error(ex);err.textContent=ex.code==="permission-denied"?"Action refusée : droits insuffisants.":"Enregistrement impossible : "+(ex.message||ex.code);btn.disabled=false;}
   });
@@ -129,7 +133,7 @@ function openEquipmentForm(id){
 async function deleteEquipment(id){
   const e=parc.find(x=>x.id===id);if(!e)return;
   if(!confirm("Supprimer définitivement la machine "+e.code+" ?"))return;
-  try{await window.ACTI_FIREBASE.db.collection("equipment").doc(id).delete();await appendAudit("SUPPRESSION","Parc machines",e.code,e,null,"Suppression d’équipement");notify("Machine supprimée.");}
+  try{await window.ACTI_FIREBASE.db.collection("equipment").doc(id).delete();await phDeleteAll(e.photos);await appendAudit("SUPPRESSION","Parc machines",e.code,phAudit(e),null,"Suppression d’équipement");notify("Machine supprimée.");}
   catch(ex){console.error(ex);notify(ex.code==="permission-denied"?"Suppression refusée : droits insuffisants.":"Suppression impossible.");}
 }
 

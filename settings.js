@@ -32,7 +32,7 @@ function renderSettings(){
   <div class="toolbar"><input class="search" id="search" placeholder="Rechercher un utilisateur…"><button class="action" type="button" data-user-add>+ Nouvel utilisateur</button></div>
   <div class="table-wrap"><table id="table"><thead><tr><th>Nom</th><th>E-mail</th><th>Rôle</th><th>Statut</th><th>Actions</th></tr></thead><tbody>${body}</tbody></table></div>
   <div class="panel" style="margin-top:16px"><h3>Rôles et droits</h3><table><tbody>${ROLE_LIST.map(r=>`<tr><td><b>${esc(ROLES[r])}</b></td><td>${esc(ROLE_DESC[r])}</td></tr>`).join("")}</tbody></table>
-  <p class="install-diag">Version ${esc(APP_VERSION)} · Projet Firebase : ${esc((window.ACTI_FIREBASE_CONFIG||{}).projectId||"?")}. Un compte désactivé ne peut plus ouvrir l'application. Un mot de passe oublié se réinitialise par e-mail.</p></div>`;
+  <p class="install-diag">Version ${esc(APP_VERSION)} · Projet Cloud : ${esc((window.ACTI_FIREBASE_CONFIG||{}).projectId||"?")}. Un compte désactivé ne peut plus ouvrir l'application. Un mot de passe oublié se réinitialise par e-mail.</p></div>`;
   document.getElementById("search").addEventListener("input",e=>document.querySelectorAll("#table tbody tr").forEach(r=>r.hidden=!r.textContent.toLowerCase().includes(e.target.value.toLowerCase())));
 }
 
@@ -54,7 +54,7 @@ async function createAccount({email,password,displayName,role}){
 }
 
 function authErrorText(e){
-  const m={"auth/email-already-in-use":"Cette adresse e-mail a déjà un compte.","auth/invalid-email":"Adresse e-mail invalide.","auth/weak-password":"Mot de passe trop faible (8 caractères minimum).","auth/operation-not-allowed":"La connexion e-mail/mot de passe n'est pas activée dans Firebase Authentication.","auth/network-request-failed":"Réseau indisponible.","permission-denied":"Action refusée par les règles Firestore."};
+  const m={"auth/email-already-in-use":"Cette adresse e-mail a déjà un compte.","auth/invalid-email":"Adresse e-mail invalide.","auth/weak-password":"Mot de passe trop faible (8 caractères minimum).","auth/operation-not-allowed":"La connexion e-mail/mot de passe n'est pas activée dans l'authentification Cloud.","auth/network-request-failed":"Réseau indisponible.","permission-denied":"Action refusée par les règles Firestore."};
   return m[e.code]||("Erreur : "+(e.message||e.code));
 }
 

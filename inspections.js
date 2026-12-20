@@ -133,7 +133,7 @@ function inspDrawChecklist(){
 async function inspSave(ev){
  ev.preventDefault();if(inspState.busy)return;if(inspState.pending>0){const er=document.getElementById("insp-error");if(er)er.textContent="Une photo est encore en cours de traitement, patientez une seconde.";return;}
  const form=ev.currentTarget,err=document.getElementById("insp-error"),user=window.ACTI_FIREBASE?.auth?.currentUser,db=inspDb();
- err.textContent="";if(!user||!db){err.textContent="Session Firebase absente.";return;}
+ err.textContent="";if(!user||!db){err.textContent="Session Cloud absente.";return;}
  const e=parc.find(x=>x.code===form.elements.machineCode.value);
  if(!e){err.textContent="Choisissez l'engin inspecté.";return;}
  const inspector=form.elements.inspector.value.trim();if(!inspector){err.textContent="Renseignez le nom de l'inspecteur.";return;}

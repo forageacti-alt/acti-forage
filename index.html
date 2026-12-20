@@ -22,12 +22,12 @@
       <div class="login-options"><label><input type="checkbox" id="remember-me" checked><span>Se souvenir de moi</span></label><button type="button" id="forgot-password">Mot de passe oublié ?</button></div>
       <button class="login-submit" type="submit"><span>↪</span> Se connecter</button>
       <button type="button" class="install-app-btn" id="install-app-login"><span>⬇</span> Installer l’application</button>
-      <p id="login-message" class="login-message" role="status" aria-live="polite">Connexion sécurisée par Firebase</p>
+      <p id="login-message" class="login-message" role="status" aria-live="polite">Connexion sécurisée par le Cloud</p>
     </form>
     <div class="login-shortcuts"><div><b>⚙</b><span>Parc<br>Machines</span></div><div><b>🔧</b><span>Maintenance</span></div><div><b>▤</b><span>Ordres de<br>travail</span></div><div><b>▥</b><span>Rapports</span></div></div>
     <div class="login-corner"></div>
   </div>
-  <p class="login-copyright">© 2026 ACTI-FORAGE SARL – GMAO PRO <span id="app-version">V2.6.2</span><br>Tous droits réservés.</p>
+  <p class="login-copyright">© 2026 ACTI-FORAGE SARL – GMAO PRO <span id="app-version">V2.6.8</span><br>Tous droits réservés.</p>
 </section>
 <div class="app" id="application" hidden>
 <aside class="sidebar" id="sidebar">
@@ -60,7 +60,7 @@
 <header class="topbar">
  <button class="hamburger" id="hamburger" type="button" aria-label="Menu">☰</button>
  <div class="top-brand"><h1>ACTI-FORAGE SARL</h1><p>Système de Gestion de Maintenance des Équipements (GMAO)</p></div>
- <div class="top-actions"><button type="button" class="install-app-top" id="install-app-top">⬇ Installer</button><span class="status"><i></i>Firebase…</span><span class="date">▣ <b id="date"></b></span><button class="bell" id="notifications" type="button" aria-label="Alertes">♧<em id="notif-count" hidden>0</em></button><button class="profile" type="button" title="Se déconnecter">◉ <span><b>Admin</b><small>Administrateur⌄</small></span></button></div>
+ <div class="top-actions"><button type="button" class="install-app-top" id="install-app-top">⬇ Installer</button><span class="status"><i></i>Cloud…</span><span class="date">▣ <b id="date"></b></span><button class="bell" id="notifications" type="button" aria-label="Alertes">♧<em id="notif-count" hidden>0</em></button><button class="profile" type="button" title="Se déconnecter">◉ <span><b>Admin</b><small>Administrateur⌄</small></span></button></div>
 </header>
 <section class="hero">
  <div class="hero-title"><strong>ACTI-FORAGE</strong><b>Performance · Fiabilité · Sécurité</b></div>
@@ -68,16 +68,17 @@
  <div class="hero-caption">FORAGE · EXPLORATION · CARRIÈRES · EAU</div>
 </section>
 <div id="content" class="content"></div>
-<footer><b>ACTI-FORAGE</b> © 2026 – Tous droits réservés <span>♟ GMAO Professionnelle　|　Web • Desktop • Mobile　|　🟡 Propulsée par Firebase</span><strong>🛡 Sécurité & Performance</strong></footer>
+<footer><b>ACTI-FORAGE</b> © 2026 – Tous droits réservés <span>♟ GMAO Professionnelle　|　Web • Desktop • Mobile　|　🟡 Propulsée par le Cloud</span><strong>🛡 Sécurité & Performance</strong></footer>
 </main>
 </div>
 <div id="toast" class="toast" role="status"></div>
-<!-- Firebase Web SDK 10.14.1 (compat) hébergé localement : fonctionne hors-ligne et sans dépendance CDN -->
+<!-- Cloud Web SDK 10.14.1 (compat) hébergé localement : fonctionne hors-ligne et sans dépendance CDN -->
 <script src="firebase-app-compat.js"></script>
 <script src="firebase-auth-compat.js"></script>
 <script src="firebase-firestore-compat.js"></script>
 <script src="firebase-config.js"></script>
 <script src="firebase-init.js"></script>
+<script src="photos.js"></script>
 <script src="parc.js"></script>
 <script src="crud.js"></script>
 <script src="settings.js"></script>
@@ -91,5 +92,6 @@
 <script src="tickets.js"></script>
 <script src="billing.js"></script>
 <script src="pilotage.js"></script>
+<script src="quickcreate.js"></script>
 <script src="app.js"></script>
 </body></html>

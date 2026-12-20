@@ -57,7 +57,7 @@ function renderOperations(){
  <label>Date *<input name="logDate" type="date" value="${opsToday()}" required></label><label>Poste *<select name="shift"><option>Jour</option><option>Nuit</option></select></label>
  <label>Équipement *<select name="machine" required><option value="">Sélectionner un engin</option>${equip}</select></label><label>Heures de marche *<input name="operatingHours" type="number" min="0" max="24" step=".1" required></label>
  <label>Heures planifiées *<input name="scheduledHours" type="number" min="0" max="24" step=".1" required></label><label>Production / activité *<input name="productionQuantity" type="number" min="0" step=".01" value="0" required></label>
- <label>Unité *<select name="unit"><option value="tonnes">tonnes</option><option value="voyages">voyages</option><option value="mètres forés">mètres forés</option><option value="heures groupe">heures groupe</option><option value="unités">unités</option></select></label>
+ <label>Unité *<select name="unit" data-qc-list="prodUnits"><option value="tonnes">tonnes</option><option value="voyages">voyages</option><option value="mètres forés">mètres forés</option><option value="heures groupe">heures groupe</option><option value="unités">unités</option></select></label>
  <label class="wide">Commentaire<textarea name="notes" rows="2" maxlength="1000" placeholder="Production, conditions, limitations…"></textarea></label><div class="wide"><button class="action" type="submit">Enregistrer le relevé</button></div></form>`:'<p class="empty">Accès en lecture seule.</p>'}</section>
  <section class="panel"><h3>Déclarer un arrêt / événement</h3>${can?`<form id="ops-event-form" class="shift-form">
  <label>Date *<input name="eventDate" type="date" value="${opsToday()}" required></label><label>Équipement *<select name="machine" required><option value="">Sélectionner un engin</option>${equip}</select></label>
@@ -77,14 +77,14 @@ function renderOperations(){
 async function saveProductionLog(e){
  e.preventDefault();const form=e.currentTarget,fd=new FormData(form),hours=Number(fd.get("operatingHours")),scheduled=Number(fd.get("scheduledHours")),qty=Number(fd.get("productionQuantity"));
  if(hours>scheduled){notify("Les heures de marche ne peuvent pas dépasser les heures planifiées.");return;}
- const user=window.ACTI_FIREBASE?.auth?.currentUser;if(!user){notify("Session Firebase absente.");return;}
+ const user=window.ACTI_FIREBASE?.auth?.currentUser;if(!user){notify("Session Cloud absente.");return;}
  const data={logDate:String(fd.get("logDate")),shift:String(fd.get("shift")),machine:String(fd.get("machine")),operatingHours:hours,scheduledHours:scheduled,productionQuantity:qty,unit:String(fd.get("unit")),notes:String(fd.get("notes")||""),createdBy:user.email||"",createdByUid:user.uid,createdAt:firebase.firestore.FieldValue.serverTimestamp(),clientAt:new Date().toISOString()};
  try{const r=await saveOrQueue(opsDb().collection("productionLogs").add(data));await appendAudit("CRÉATION","Relevé de production",data.machine,null,{...data,createdAt:undefined},"Saisie opérationnelle "+data.logDate+" · "+data.shift);notify(r==="ok"?"Relevé de production enregistré.":queuedMessage());form.reset();renderOperations();}
  catch(err){console.error(err);notify("Enregistrement impossible : "+(err.code||err.message));}
 }
 async function saveEquipmentEvent(e){
  e.preventDefault();const form=e.currentTarget,fd=new FormData(form),duration=Number(fd.get("durationHours"));
- const user=window.ACTI_FIREBASE?.auth?.currentUser;if(!user){notify("Session Firebase absente.");return;}
+ const user=window.ACTI_FIREBASE?.auth?.currentUser;if(!user){notify("Session Cloud absente.");return;}
  const data={eventDate:String(fd.get("eventDate")),machine:String(fd.get("machine")),kind:String(fd.get("kind")),durationHours:duration,reason:String(fd.get("reason")),createdBy:user.email||"",createdByUid:user.uid,createdAt:firebase.firestore.FieldValue.serverTimestamp(),clientAt:new Date().toISOString()};
  try{const r=await saveOrQueue(opsDb().collection("equipmentEvents").add(data));await appendAudit("CRÉATION","Événement d'exploitation",data.machine,null,{...data,createdAt:undefined},"Événement "+data.kind+" · "+data.eventDate);notify(r==="ok"?"Événement d'exploitation enregistré.":queuedMessage());form.reset();renderOperations();}
  catch(err){console.error(err);notify("Enregistrement impossible : "+(err.code||err.message));}

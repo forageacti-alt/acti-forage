@@ -1,5 +1,5 @@
 // Modèle de configuration : copiez ce fichier en firebase-config.js et remplacez les valeurs
-// par celles de votre projet (Console Firebase > Paramètres du projet > Vos applications).
+// par celles de votre projet (Console Cloud > Paramètres du projet > Vos applications).
 // Ne placez jamais de clé privée de compte de service dans le navigateur.
 window.ACTI_FIREBASE_CONFIG = {
   apiKey: "VOTRE_API_KEY",

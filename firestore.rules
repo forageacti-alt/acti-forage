@@ -65,7 +65,7 @@ service cloud.firestore {
       allow create: if isStaff() && validBreakdown(request.resource.data) && id == request.resource.data.ref;
       allow update: if isStaff() && validBreakdown(request.resource.data) && request.resource.data.ref == resource.data.ref
         && (isManager() || request.resource.data.diff(resource.data).affectedKeys()
-              .hasOnly(["statut", "priorite", "diagnostic", "meterAtFailure", "downtimeHours", "notes", "updatedAt", "updatedBy"]));
+              .hasOnly(["statut", "priorite", "diagnostic", "meterAtFailure", "downtimeHours", "notes", "photos", "updatedAt", "updatedBy"]));
       allow delete: if isAdmin();
     }
     function validBreakdown(d) {
@@ -84,7 +84,7 @@ service cloud.firestore {
       allow create: if isManager() && validWorkorder(request.resource.data) && id == request.resource.data.ref;
       allow update: if (isManager() && validWorkorder(request.resource.data) && request.resource.data.ref == resource.data.ref)
         || (isStaff() && request.resource.data.diff(resource.data).affectedKeys()
-              .hasOnly(["statut", "notes", "updatedAt", "updatedBy"])
+              .hasOnly(["statut", "notes", "photos", "updatedAt", "updatedBy"])
             && request.resource.data.statut in ["Planifié", "En cours", "Terminé", "Annulé"]);
       allow delete: if isAdmin();
     }
@@ -145,17 +145,54 @@ service cloud.firestore {
       allow delete: if isAdmin();
     }
 
+    // Listes de choix personnalisées (types d'engin, spécialités, équipes, catégories de coûts, unités).
+    match /listOptions/{id} {
+      allow read: if isStaff();
+      allow create, update: if isManager()
+        && id in ["eqTypes", "specialties", "teams", "costCats", "prodUnits", "tireDims"]
+        && request.resource.data.keys().hasOnly(["values", "updatedAt", "updatedBy"])
+        && request.resource.data.values is list && request.resource.data.values.size() <= 100;
+      allow delete: if false;
+    }
+
+    // Photos (images complètes des fiches ; la miniature est dans la fiche). Non modifiables ; suppression par l'auteur ou un responsable.
+    match /recordPhotos/{id} {
+      allow read: if isStaff();
+      allow create: if isStaff()
+        && request.resource.data.keys().hasOnly(["col", "data", "thumb", "createdAt", "createdBy"])
+        && request.resource.data.col in ["equipment", "breakdowns", "workorders", "tires"]
+        && request.resource.data.data is string && request.resource.data.data.size() <= 400000
+        && request.resource.data.thumb is string && request.resource.data.thumb.size() <= 60000
+        && request.resource.data.createdBy == request.auth.token.email
+        && request.resource.data.createdAt == request.time;
+      allow update: if false;
+      allow delete: if isManager() || (isStaff() && resource.data.createdBy == request.auth.token.email);
+    }
+
+    // Magasins : lecture du personnel, gestion responsable/admin ; pas de suppression (désactivation).
+    match /warehouses/{id} {
+      allow read: if isStaff();
+      allow create, update: if isManager()
+        && request.resource.data.name is string && request.resource.data.name.size() > 0
+        && request.resource.data.name.size() <= 80
+        && request.resource.data.active is bool;
+      allow delete: if false;
+    }
+
     // Mouvements de stock : événements historisés, non modifiables/supprimables.
     match /partMovements/{id} {
       allow read: if isStaff();
       allow create: if isManager()
-        && request.resource.data.keys().hasOnly(["partId", "partCode", "partName", "kind", "quantity", "machine", "workorder", "reason", "createdAt", "createdBy"])
+        && request.resource.data.keys().hasOnly(["partId", "partCode", "partName", "kind", "quantity", "machine", "workorder", "reason", "createdAt", "createdBy", "warehouseId", "warehouseName", "toWarehouseId", "toWarehouseName"])
         && request.resource.data.partId is string
         && request.resource.data.partCode is string
         && request.resource.data.partName is string
-        && request.resource.data.kind in ["IN", "OUT"]
+        && request.resource.data.kind in ["IN", "OUT", "TRANSFER"]
         && request.resource.data.quantity is number && request.resource.data.quantity > 0
         && request.resource.data.reason is string
+        && request.resource.data.warehouseId is string && request.resource.data.warehouseId.size() > 0
+        && (request.resource.data.kind != "TRANSFER" || (request.resource.data.toWarehouseId is string && request.resource.data.toWarehouseId.size() > 0 && request.resource.data.toWarehouseId != request.resource.data.warehouseId))
+        && (request.resource.data.kind != "OUT" || (request.resource.data.machine is string && request.resource.data.machine.size() > 0))
         && request.resource.data.createdBy == request.auth.token.email
         && request.resource.data.createdAt == request.time;
       allow update, delete: if false;

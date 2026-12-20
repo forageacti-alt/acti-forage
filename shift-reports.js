@@ -32,7 +32,7 @@ function renderShift(){
  document.getElementById("shift-search").addEventListener("input",e=>{shiftState.filter=e.target.value;const p=e.target.selectionStart;renderShift();const el=document.getElementById("shift-search");el.focus();el.setSelectionRange(p,p);});
  document.getElementById("shift-export").addEventListener("click",exportShiftReports);
 }
-async function saveShiftReport(e){e.preventDefault();const form=e.currentTarget,fd=new FormData(form),user=window.ACTI_FIREBASE?.auth?.currentUser;if(!user)return notify("Session Firebase absente. Reconnectez-vous.");
+async function saveShiftReport(e){e.preventDefault();const form=e.currentTarget,fd=new FormData(form),user=window.ACTI_FIREBASE?.auth?.currentUser;if(!user)return notify("Session Cloud absente. Reconnectez-vous.");
  const textFields=["machinesStatus","workCompleted","incidents","pending","safety"];
  const doc={shiftDate:String(fd.get("shiftDate")||""),shift:String(fd.get("shift")||""),team:String(fd.get("team")||"").trim(),supervisor:String(fd.get("supervisor")||"").trim(),fuelLitres:Number(fd.get("fuelLitres")||0),teamHours:Number(fd.get("teamHours")||0),createdBy:user.email||"",createdByUid:user.uid,createdAt:firebase.firestore.FieldValue.serverTimestamp()};
  textFields.forEach(k=>doc[k]=String(fd.get(k)||"").trim());
@@ -46,9 +46,9 @@ function exportShiftReports(){const q=v=>csvQ(v);const cols=["Date","Poste","Equ
  const lines=shiftState.items.map(x=>[x.shiftDate,x.shift,x.team,x.supervisor,x.machinesStatus,x.workCompleted,x.incidents,x.pending,x.fuelLitres,x.teamHours,x.safety,x.createdBy]);const csv="\ufeff"+[cols,...lines].map(r=>r.map(q).join(";")).join("\r\n");const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"}));a.download="ACTI-FORAGE_releves-poste_"+shiftToday()+".csv";a.click();URL.revokeObjectURL(a.href);}
 
 async function renderOperationalReports(){
- content.innerHTML=`<div class="panel-head"><div><h2>Rapports de performance & exploitation</h2><small>Indicateurs calculés depuis les registres Firestore (tous les enregistrements chargés, sans filtre de période).</small></div><button class="action" id="reports-refresh" type="button">Actualiser</button></div><div class="panel report-loading">Chargement des données réelles du projet Firebase…</div>`;
+ content.innerHTML=`<div class="panel-head"><div><h2>Rapports de performance & exploitation</h2><small>Indicateurs calculés depuis les registres Firestore (tous les enregistrements chargés, sans filtre de période).</small></div><button class="action" id="reports-refresh" type="button">Actualiser</button></div><div class="panel report-loading">Chargement des données réelles du projet Cloud…</div>`;
  const btn=document.getElementById("reports-refresh");btn.addEventListener("click",renderOperationalReports);
- const db=window.ACTI_FIREBASE?.db;if(!db){content.querySelector(".report-loading").textContent="Firebase indisponible.";return;}
+ const db=window.ACTI_FIREBASE?.db;if(!db){content.querySelector(".report-loading").textContent="Cloud indisponible.";return;}
  try{
   const names=["equipment","breakdowns","workorders","maintenanceCosts","fuelLogs","spareParts","shiftReports"];
   const FULL=["equipment","spareParts"];const snaps=await Promise.all(names.map(n=>{let q=db.collection(n);if(!FULL.includes(n))q=q.orderBy("createdAt","desc").limit(1000);return q.get();}));const trunc=names.filter((n,i)=>!FULL.includes(n)&&snaps[i].size>=1000);const d={};names.forEach((n,i)=>d[n]=snaps[i].docs.map(x=>({id:x.id,...x.data()})));

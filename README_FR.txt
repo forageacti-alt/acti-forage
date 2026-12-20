@@ -24,7 +24,7 @@ COLLECTIONS FIRESTORE AJOUTÉES
 SÉCURITÉ ET LIMITES
 - Les nouveaux journaux sont lisibles par le personnel autorisé et créables par les rôles de l'application.
 - Les règles interdisent update/delete depuis le client pour ces deux collections.
-- Les événements append-only côté client ne sont pas inviolables face à un administrateur Firebase ou à un accès privilégié. Une garantie renforcée exige un backend de confiance et des droits IAM adaptés.
+- Les événements append-only côté client ne sont pas inviolables face à un administrateur Cloud ou à un accès privilégié. Une garantie renforcée exige un backend de confiance et des droits IAM adaptés.
 - Les formulaires nécessitent des équipements déjà enregistrés dans equipment.
 - Les indicateurs ne sont pas préremplis avec des chiffres fictifs.
 
@@ -36,7 +36,7 @@ DÉFINITIONS DES INDICATEURS
 - Les formules doivent être validées par la direction du site avant usage contractuel ou HSE.
 
 IMPORTANT
-La version est préparée pour la structure Firebase existante, mais doit être testée sur le projet réel (règles, rôles, indexes éventuels, authentification et écritures). Ne pas publier avant sauvegarde et recette fonctionnelle.
+La version est préparée pour la structure Cloud existante, mais doit être testée sur le projet réel (règles, rôles, indexes éventuels, authentification et écritures). Ne pas publier avant sauvegarde et recette fonctionnelle.
 
 
 V1.9.0 — CYCLES DE TRANSPORT / TONNAGE
@@ -65,8 +65,8 @@ PARAMÉTRAGE ET VALIDATION
 - Les corrections sont à enregistrer comme un nouveau cycle correctif, pas par modification de l'historique.
 
 SÉCURITÉ
-- Les règles empêchent update/delete client pour haulCycles ; ceci n'empêche pas un administrateur Firebase / compte privilégié d'intervenir. Pour un journal inviolable, prévoir backend de confiance et IAM.
-- Tester les rôles, les règles, les écritures et la lecture sur le projet Firebase réel avant publication.
+- Les règles empêchent update/delete client pour haulCycles ; ceci n'empêche pas un administrateur Cloud / compte privilégié d'intervenir. Pour un journal inviolable, prévoir backend de confiance et IAM.
+- Tester les rôles, les règles, les écritures et la lecture sur le projet Cloud réel avant publication.
 
 
 V2.0.0 — PILOTAGE DE LA PRODUCTION MINIÈRE
@@ -103,7 +103,7 @@ MÉTHODE ET LIMITES
 
 SÉCURITÉ
 - Les objectifs sont lisibles par le personnel autorisé ; leur création/modification est réservée aux administrateurs et responsables. La suppression est réservée aux administrateurs.
-- Déployer et tester les règles sur le projet Firebase réel avant mise en production. Aucune connexion au projet réel, compilation des règles ou recette Firebase n'a été exécutée lors de la préparation de cette archive.
+- Déployer et tester les règles sur le projet Cloud réel avant mise en production. Aucune connexion au projet réel, compilation des règles ou recette Cloud n'a été exécutée lors de la préparation de cette archive.
 
 
 V2.1.0 — REFONTE VISUELLE DES FORMULAIRES
@@ -116,7 +116,7 @@ V2.1.0 — REFONTE VISUELLE DES FORMULAIRES
 - Les traitements JavaScript, collections Firestore et règles métier de V2.0.0 sont conservés.
 - Le cache du service worker est renouvelé pour forcer la récupération des nouveaux styles.
 
-Cette mise à jour est principalement visuelle. Elle n'a pas été connectée ni testée sur le projet Firebase réel.
+Cette mise à jour est principalement visuelle. Elle n'a pas été connectée ni testée sur le projet Cloud réel.
 
 
 V2.2.0 — IDENTITÉ GRAPHIQUE MAQUETTE 1
@@ -126,7 +126,7 @@ V2.2.0 — IDENTITÉ GRAPHIQUE MAQUETTE 1
 - Hiérarchie des titres et libellés renforcée.
 - États de focus et boutons de validation harmonisés.
 - Adaptation responsive conservée pour ordinateur, tablette et mobile.
-- Les scripts métier, collections Firestore, règles et mécanismes Firebase ne sont pas modifiés.
+- Les scripts métier, collections Firestore, règles et mécanismes Cloud ne sont pas modifiés.
 - Cache du service worker renouvelé pour distribuer la nouvelle identité visuelle.
 
 DÉPLOIEMENT
@@ -136,7 +136,7 @@ DÉPLOIEMENT
 4. Publier les fichiers statiques puis actualiser la PWA / vider l'ancien cache si nécessaire.
 5. Vérifier l'affichage sur ordinateur et mobile, puis tester les formulaires avec les rôles du site.
 
-Cette version est une mise à jour graphique. Aucune connexion ou recette sur le projet Firebase réel n'a été exécutée.
+Cette version est une mise à jour graphique. Aucune connexion ou recette sur le projet Cloud réel n'a été exécutée.
 
 
 VERSION 2.3.0 — FILTRES AVANCÉS
@@ -153,10 +153,10 @@ Voir CHANGELOG_2_3_1.md pour le détail. ORDRE DE DÉPLOIEMENT OBLIGATOIRE :
 1. Déployer d'abord firestore.rules (firebase deploy --only firestore:rules).
 2. Puis publier l'application (hébergement) : les fichiers firebase-*-compat.js doivent être publiés avec le reste.
 3. Ouvrir l'application deux fois (le service worker se renouvelle), puis tester avec un compte de chaque rôle.
-4. Dans la console Firebase : désactiver aussi le compte Authentication d'un utilisateur désactivé dans l'application
+4. Dans la console Cloud : désactiver aussi le compte Authentication d'un utilisateur désactivé dans l'application
    (les règles lui retirent déjà tout accès aux données, mais son compte de connexion reste actif).
 5. Les en-têtes de sécurité sont actifs ; la Content-Security-Policy est en mode « Report-Only » : la surveiller
    (console du navigateur) pendant quelques jours avant de la passer en mode bloquant.
 
-Cette version n'a PAS été testée sur le projet Firebase réel ni avec l'émulateur de règles (non disponible dans l'environnement de revue).
+Cette version n'a PAS été testée sur le projet Cloud réel ni avec l'émulateur de règles (non disponible dans l'environnement de revue).
 Un test de fumée automatisé (chargement de tous les modules, 17 pages, rôles admin/technicien, données simulées) a été exécuté avec succès.

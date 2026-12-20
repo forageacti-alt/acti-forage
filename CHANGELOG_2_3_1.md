@@ -20,7 +20,7 @@
 - Dates locales (plus d'UTC) ; catégorie « Camions » dans le tableau de bord ; rapports : lecture des 1000 plus récents (et non 600 au hasard) avec avertissement.
 
 **Fiabilité terrain**
-- SDK Firebase hébergé localement (`firebase-*-compat.js`) + persistance Firestore hors-ligne : l'application démarre sans réseau et les saisies sont envoyées au retour de la connexion (plus de blocage ni de doublons).
+- SDK Cloud hébergé localement (`firebase-*-compat.js`) + persistance Firestore hors-ligne : l'application démarre sans réseau et les saisies sont envoyées au retour de la connexion (plus de blocage ni de doublons).
 - Les formulaires et filtres ne sont plus effacés par les mises à jour temps réel.
 - Numéro OT/PAN et document créés dans une seule transaction (plus de trous de numérotation) ; garde-fou contre les OT en double pour un même plan.
 - Clôture d'entretien atomique (historique + plan + compteur) avec formulaire (fini `prompt()`).

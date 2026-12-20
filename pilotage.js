@@ -74,7 +74,7 @@ function renderPilotage(){
   e.preventDefault();if(!pilotCanManage())return;
   const fd=new FormData(form),date=String(fd.get("targetDate")||""),shift=String(fd.get("shift")||""),value=Number(fd.get("targetTonnes"));
   if(!date||!["Jour","Nuit"].includes(shift)||!Number.isFinite(value)||value<=0){notify("Vérifiez la date, le poste et l'objectif.");return;}
-  const user=window.ACTI_FIREBASE?.auth?.currentUser;if(!user){notify("Session Firebase introuvable.");return;}
+  const user=window.ACTI_FIREBASE?.auth?.currentUser;if(!user){notify("Session Cloud introuvable.");return;}
   const id=date+"_"+shift.toLowerCase();
   const payload={targetDate:date,shift,targetTonnes:value,createdBy:user.email||"",createdByUid:user.uid,updatedAt:firebase.firestore.FieldValue.serverTimestamp()};
   try{const ref=pilotDb().collection("productionTargets").doc(id);const snap=await ref.get();if(!snap.exists)payload.createdAt=firebase.firestore.FieldValue.serverTimestamp();await ref.set(payload,{merge:true});if(typeof appendAudit==="function")await appendAudit(snap.exists?"MODIFICATION":"CRÉATION","Objectif de production",id,snap.exists?snap.data():null,{...payload,createdAt:undefined,updatedAt:undefined},"Objectif "+date+" · "+shift+" · "+pilotFmt(value)+" t");notify("Objectif de production enregistré.");form.reset();renderPilotage();}

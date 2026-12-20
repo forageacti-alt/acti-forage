@@ -66,7 +66,7 @@ function renderHaulage(){
 }
 async function saveHaulCycle(e){
  e.preventDefault();const form=e.currentTarget,fd=new FormData(form),user=window.ACTI_FIREBASE?.auth?.currentUser;
- if(!user){notify("Session Firebase absente.");return;}
+ if(!user){notify("Session Cloud absente.");return;}
  const parts=["queueLoadingMin","loadingMin","loadedHaulMin","dumpMin","emptyReturnMin"];
  const vals={};for(const k of parts){const v=Number(fd.get(k)||0);if(!Number.isFinite(v)||v<0||v>600){notify("Vérifiez les durées du cycle.");return;}vals[k]=v;}
  const payload=Number(fd.get("payloadTonnes"));if(!Number.isFinite(payload)||payload<=0||payload>300){notify("La charge doit être comprise entre 0 et 300 tonnes. Vérifiez la valeur selon le modèle exact du camion.");return;}

@@ -1,4 +1,4 @@
-// Configuration Firebase du projet ACTI-FORAGE.
+// Configuration Cloud du projet ACTI-FORAGE.
 // Ces valeurs identifient le projet web ; elles ne remplacent PAS les règles de sécurité.
 window.ACTI_FIREBASE_CONFIG = {
   apiKey: "AIzaSyCg9LrYb8-t2YkXWJlo8dZJ6uQhc2ahpHk",
