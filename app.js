@@ -77,12 +77,12 @@ function dashboard(){const s=parcStats();const dg=donutGradient([["#16a34a",s.ok
  <section class="panel"><div class="panel-head"><h3>▦ Échéances de maintenance</h3><button class="viewall" data-page="maintenance">Voir tout →</button></div><div class="due-list">${maintenanceState.plans.filter(p=>p.active!==false).map(p=>({p,d:maintenanceDue(p)})).filter(x=>x.d.status!=="À jour").slice(0,5).map(({p,d})=>`<div class="due"><div class="due-date">${d.dueD?d.dueD.slice(8,10):"H"}<small>${d.dueD?d.dueD.slice(5,7):"H"}</small></div><div class="due-text">${esc(p.title)} – ${esc(p.machine)}${d.dueH!==null?" ("+d.dueH+" h)":""}</div><span class="due-pill ${d.status==="En retard"?"":"blue"}">${d.status}</span></div>`).join("")||"<p class=empty>Aucune échéance urgente enregistrée.</p>"}</div></section>
  <section class="panel activity-panel"><div class="panel-head"><h3>◷ Activités récentes</h3><button class="viewall" data-page="workorders">Voir tout →</button></div><div class="activity-list">${recentActivityHtml()}</div></section>
 </div>`}
-function render(page="dashboard"){if(currentRole&&!canPage(page))page="dashboard";if(page!==currentPage)content.dataset.ui="";currentPage=page;document.querySelectorAll(".nav").forEach(b=>b.classList.toggle("active",b.dataset.page===page));if(page==="dashboard"){content.innerHTML=dashboard();return}if(page==="equipment"){renderEquipment();return}if(page==="maintenance"){renderMaintenance();return}if(page==="admin"){renderSettings();return}if(page==="audit"){renderAudit();return}if(page==="shift"){renderShift();return}if(page==="operations"){renderOperations();return}if(page==="haulage"){renderHaulage();return}if(page==="pilotage"){renderPilotage();return}if(page==="reports"){renderOperationalReports();return}if(page==="parts"){renderParts();return}if(CRUD[page]){renderCrud(page);return}content.innerHTML=dashboard();}
+function render(page="dashboard"){if(currentRole&&!canPage(page))page="dashboard";if(page!==currentPage)content.dataset.ui="";currentPage=page;document.querySelectorAll(".nav").forEach(b=>b.classList.toggle("active",b.dataset.page===page));if(page==="dashboard"){content.innerHTML=dashboard();return}if(page==="equipment"){renderEquipment();return}if(page==="maintenance"){renderMaintenance();return}if(page==="admin"){renderSettings();return}if(page==="audit"){renderAudit();return}if(page==="shift"){renderShift();return}if(page==="operations"){renderOperations();return}if(page==="haulage"){renderHaulage();return}if(page==="inspections"){renderInspections();return}if(page==="tickets"){renderTickets();return}if(page==="billing"){renderBilling();return}if(page==="pilotage"){renderPilotage();return}if(page==="reports"){renderOperationalReports();return}if(page==="parts"){renderParts();return}if(CRUD[page]){renderCrud(page);return}content.innerHTML=dashboard();}
 document.addEventListener("click",e=>{let nav=e.target.closest("[data-page]");if(nav){render(nav.dataset.page);document.getElementById("sidebar").classList.remove("open")}});
 document.getElementById("hamburger").addEventListener("click",()=>document.getElementById("sidebar").classList.toggle("open"));
 document.getElementById("notifications").addEventListener("click",()=>{const a=alertsSummary();notify(a.total?`Alertes : ${a.late} plan(s) préventif(s) en retard · ${a.crit} panne(s) haute/critique ouverte(s) · ${a.low} pièce(s) sous le seuil.`:"Aucune alerte en cours.");});
 // Installation de l'application (PWA) sur les appareils compatibles.
-let deferredInstallPrompt=null;
+let deferredInstallPrompt=window.__installEvt||null;
 const installButtons=[document.getElementById("install-app-login"),document.getElementById("install-app-top")].filter(Boolean);
 function isAppInstalled(){return window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone===true;}
 function setInstallButtonLabel(label){installButtons.forEach(b=>{b.innerHTML='<span>⬇</span> '+label;});}
@@ -90,6 +90,7 @@ window.addEventListener("beforeinstallprompt",event=>{event.preventDefault();def
 window.addEventListener("appinstalled",()=>{deferredInstallPrompt=null;setInstallButtonLabel("Application installée");notify("ACTI-FORAGE GMAO PRO est installée sur cet appareil.");});
 async function installActiApp(){
  if(isAppInstalled()){notify("ACTI-FORAGE GMAO PRO est déjà installée.");return;}
+ if(location.protocol==="file:"){notify("Ouvrez l’application depuis son adresse web (https://…), pas depuis le fichier sur l’ordinateur : l’installation n’y est pas possible.");return;}
  if(deferredInstallPrompt){deferredInstallPrompt.prompt();const choice=await deferredInstallPrompt.userChoice;deferredInstallPrompt=null;if(choice&&choice.outcome==="accepted")notify("Installation lancée. Retrouvez ACTI-FORAGE sur votre appareil.");else notify("Installation annulée. Vous pourrez réessayer.");return;}
  const ua=navigator.userAgent||"";
  if(/iPhone|iPad|iPod/i.test(ua)){notify("Sur iPhone/iPad : ouvrez Partager puis ‘Sur l’écran d’accueil’. ");}
@@ -110,6 +111,7 @@ async function showInstallHelp(){
 }
 installButtons.forEach(button=>button.addEventListener("click",installActiApp));
 if(isAppInstalled())setInstallButtonLabel("Application installée");
+else if(deferredInstallPrompt)setInstallButtonLabel("Installer l’application");
 
 // Authentification Firebase : l'application reste masquée tant que l'utilisateur n'est pas connecté.
 const loginScreen=document.getElementById("login-screen");
@@ -142,14 +144,14 @@ async function showApplication(user){
  loginScreen.hidden=true;application.hidden=false;
  const profile=document.querySelector(".profile");
  if(profile){profile.innerHTML='◉ <span><b></b><small></small></span>';profile.querySelector("b").textContent=(profileData&&profileData.displayName)||user.displayName||user.email||"Utilisateur";profile.querySelector("small").textContent=ROLES[role]+" · Se déconnecter";}
- startParc();startCruds();startSettings();startAudit();maintenanceStart();startShiftReports();startOperations();startHaulage();startPilotage();
+ startParc();startCruds();startSettings();startAudit();maintenanceStart();startShiftReports();startOperations();startHaulage();startInspections();startPilotage();startTickets(user,profileData);startBilling();
  if(role==="admin"&&profileData&&(!profileData.email||!profileData.displayName)){ // le premier admin créé à la main complète son profil
   window.ACTI_FIREBASE.db.collection("users").doc(user.uid).update({email:profileData.email||user.email||"",displayName:profileData.displayName||user.displayName||"Administrateur"}).catch(()=>{});
  }
  render();
  updateNotifBadge();clearInterval(notifTimer);notifTimer=setInterval(updateNotifBadge,5000);
 }
-function showLogin(){clearInterval(notifTimer);stopOwnProfile();stopParc();stopSettings();stopCruds();stopAudit();maintenanceStop();stopShiftReports();stopOperations();stopHaulage();stopPilotage();currentRole=null;document.querySelectorAll(".nav").forEach(b=>b.hidden=false);application.hidden=true;loginScreen.hidden=false;content.innerHTML="";document.getElementById("sidebar").classList.remove("open");document.getElementById("login-password").value="";}
+function showLogin(){clearInterval(notifTimer);stopOwnProfile();stopParc();stopSettings();stopCruds();stopAudit();maintenanceStop();stopShiftReports();stopOperations();stopHaulage();stopInspections();stopPilotage();stopTickets();stopBilling();currentRole=null;document.querySelectorAll(".nav").forEach(b=>b.hidden=false);application.hidden=true;loginScreen.hidden=false;content.innerHTML="";document.getElementById("sidebar").classList.remove("open");document.getElementById("login-password").value="";}
 document.querySelector(".profile").addEventListener("click",async()=>{if(!window.ACTI_FIREBASE||!window.ACTI_FIREBASE.auth.currentUser)return;if(!confirm("Se déconnecter de GMAO PRO ?"))return;try{await appendAudit("DÉCONNEXION","Authentification",window.ACTI_FIREBASE.auth.currentUser.uid,null,null,"Fermeture de session");await window.ACTI_FIREBASE.auth.signOut();loginFeedback("Vous avez été déconnecté.","success");}catch(err){notify("Déconnexion impossible : "+firebaseErrorMessage(err));}});
 document.getElementById("toggle-password").addEventListener("click",()=>{const field=document.getElementById("login-password");const show=field.type==="password";field.type=show?"text":"password";document.getElementById("toggle-password").setAttribute("aria-label",show?"Masquer le mot de passe":"Afficher le mot de passe");});
 document.getElementById("forgot-password").addEventListener("click",async()=>{const email=document.getElementById("login-email").value.trim();if(!email){loginFeedback("Saisissez votre adresse e-mail pour recevoir le lien de réinitialisation.","error");return;}try{if(!window.ACTI_FIREBASE)throw new Error("Firebase n'est pas disponible. Vérifiez la connexion Internet et la configuration.");await window.ACTI_FIREBASE.auth.sendPasswordResetEmail(email);loginFeedback("Un lien de réinitialisation a été envoyé si ce compte existe.","success");}catch(err){loginFeedback(firebaseErrorMessage(err),"error");}});

@@ -48,7 +48,8 @@ async function createAccount({email,password,displayName,role}){
       createdAt:firebase.firestore.FieldValue.serverTimestamp(),createdBy:(window.ACTI_FIREBASE.auth.currentUser||{}).email||""});
   }catch(e){await cred.user.delete().catch(()=>{});await sauth.signOut().catch(()=>{});throw e;}
   await sauth.signOut().catch(()=>{});
-  await appendAudit("CRÉATION","Utilisateurs",uid,null,{email,displayName,role,active:true},"Création de compte utilisateur");
+  if(typeof tkDirSet==="function")tkDirSet(uid,{displayName,email,role,active:true});
+   await appendAudit("CRÉATION","Utilisateurs",uid,null,{email,displayName,role,active:true},"Création de compte utilisateur");
   return uid;
 }
 
@@ -87,7 +88,7 @@ function openUserForm(){
 }
 
 async function updateUser(id,data,okMsg){
-  try{const old=settingsState.users.find(u=>u.id===id)||null;await window.ACTI_FIREBASE.db.collection("users").doc(id).update(data);await appendAudit("MODIFICATION","Utilisateurs",id,old,data,okMsg);notify(okMsg);}
+  try{const old=settingsState.users.find(u=>u.id===id)||null;await window.ACTI_FIREBASE.db.collection("users").doc(id).update(data);if(typeof tkDirSet==="function"&&old)tkDirSet(id,{displayName:old.displayName||old.email,email:old.email,role:data.role||old.role,active:data.active!==undefined?data.active:old.active!==false});await appendAudit("MODIFICATION","Utilisateurs",id,old,data,okMsg);notify(okMsg);}
   catch(ex){console.error(ex);notify(authErrorText(ex));render("admin");}
 }
 

@@ -1,5 +1,5 @@
 // ===== Utilitaires communs V2.3.1 (chargés en premier) =====
-const APP_VERSION="2.3.6";
+const APP_VERSION="2.4.1";
 function localISODate(d){d=d||new Date();return new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,10);}
 function sinceISO(days){const d=new Date();d.setDate(d.getDate()-days);return localISODate(d);}
 // Cellule CSV : neutralise les formules (=, +, -, @) pour éviter l'injection dans Excel/Sheets.
@@ -18,8 +18,8 @@ function queuedMessage(){return navigator.onLine?"Saisie en attente de confirmat
 const ROLES={admin:"Administrateur",manager:"Responsable maintenance",technician:"Technicien"};
 const ROLE_PAGES={
   admin:null, // toutes les pages
-  manager:["dashboard","equipment","maintenance","workorders","breakdowns","parts","fuel","tires","technicians","operators","shift","operations","haulage","pilotage","reports","audit"],
-  technician:["dashboard","equipment","maintenance","workorders","breakdowns","parts","fuel","tires","shift","operations","haulage","pilotage"]
+  manager:["dashboard","equipment","maintenance","workorders","breakdowns","tickets","inspections","parts","fuel","tires","technicians","operators","shift","operations","haulage","billing","pilotage","reports","audit"],
+  technician:["dashboard","equipment","maintenance","workorders","breakdowns","tickets","inspections","parts","fuel","tires","shift","operations","haulage","pilotage"]
 };
 const EQ_TYPES=["CAMION CATERPILLAR 777","CAMION BENNE (AUTRE MARQUE)","PELLE HYDRAULIQUE","FOREUSE","BULLDOZER","CHARGEUSE","COMPRESSEUR","VÉHICULE LÉGER","GROUPE ÉLECTROGÈNE","NIVELEUSE","AUTRE"];
 const EQ_STATES=["Opérationnelle","En maintenance","En panne"];

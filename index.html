@@ -4,7 +4,7 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#061f46"><meta name="description" content="ACTI-FORAGE SARL – GMAO professionnelle">
 <title>ACTI-FORAGE SARL | GMAO PRO</title>
-<link rel="manifest" href="manifest.webmanifest"><link rel="stylesheet" href="styles.css">
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png" type="image/png"><link rel="apple-touch-icon" href="icon-192.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="ACTI-FORAGE"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><script src="pwa-install.js"></script><link rel="stylesheet" href="styles.css">
 </head>
 <body>
 <section id="login-screen" class="login-screen" aria-label="Connexion ACTI-FORAGE">
@@ -27,7 +27,7 @@
     <div class="login-shortcuts"><div><b>⚙</b><span>Parc<br>Machines</span></div><div><b>🔧</b><span>Maintenance</span></div><div><b>▤</b><span>Ordres de<br>travail</span></div><div><b>▥</b><span>Rapports</span></div></div>
     <div class="login-corner"></div>
   </div>
-  <p class="login-copyright">© 2026 ACTI-FORAGE SARL – GMAO PRO <span id="app-version">V2.3.6</span><br>Tous droits réservés.</p>
+  <p class="login-copyright">© 2026 ACTI-FORAGE SARL – GMAO PRO <span id="app-version">V2.6.2</span><br>Tous droits réservés.</p>
 </section>
 <div class="app" id="application" hidden>
 <aside class="sidebar" id="sidebar">
@@ -38,6 +38,8 @@
     <button class="nav" data-page="maintenance"><span>🔧</span>Maintenance</button>
     <button class="nav" data-page="workorders"><span>▤</span>Ordres de travail</button>
     <button class="nav" data-page="breakdowns"><span>⚠</span>Pannes</button>
+    <button class="nav" data-page="tickets"><span>✉</span>Tickets & messagerie<em class="nav-badge" id="tk-badge" hidden>0</em></button>
+    <button class="nav" data-page="inspections"><span>✔</span>Inspections avant poste</button>
     <button class="nav" data-page="parts"><span>⬡</span>Pièces de rechange</button>
     <button class="nav" data-page="fuel"><span>⛽</span>Carburant & lubrifiants</button>
     <button class="nav" data-page="tires"><span>◉</span>Pneumatiques</button>
@@ -46,6 +48,7 @@
     <button class="nav" data-page="shift"><span>⇄</span>Relève de poste</button>
     <button class="nav" data-page="operations"><span>⛏</span>Opérations minières</button>
     <button class="nav" data-page="haulage"><span>🚚</span>Cycles camions & tonnage</button>
+    <button class="nav" data-page="billing"><span>🧾</span>Facturation</button>
     <button class="nav" data-page="pilotage"><span>📊</span>Pilotage production</button>
     <button class="nav" data-page="reports"><span>▥</span>Rapports & performance</button>
     <button class="nav" data-page="audit"><span>◷</span>Traçabilité & audit</button>
@@ -84,6 +87,9 @@
 <script src="shift-reports.js"></script>
 <script src="operations.js"></script>
 <script src="haulage.js"></script>
+<script src="inspections.js"></script>
+<script src="tickets.js"></script>
+<script src="billing.js"></script>
 <script src="pilotage.js"></script>
 <script src="app.js"></script>
 </body></html>

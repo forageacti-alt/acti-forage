@@ -94,11 +94,11 @@ service cloud.firestore {
         && d.statut in ["Planifié", "En cours", "Terminé", "Annulé"];
     }
 
-    // Compteurs de numérotation (PAN-/OT-) : incrément de 1 uniquement.
+    // Compteurs de numérotation (PAN-/OT-/TKT-) : incrément de 1 uniquement.
     match /counters/{name} {
-      allow read: if isStaff() && name in ["breakdowns", "workorders"];
-      allow create: if isStaff() && name in ["breakdowns", "workorders"] && request.resource.data.n == 1;
-      allow update: if isStaff() && name in ["breakdowns", "workorders"] && request.resource.data.n == resource.data.n + 1;
+      allow read: if isStaff() && name in ["breakdowns", "workorders", "tickets", "invoices"];
+      allow create: if isStaff() && name in ["breakdowns", "workorders", "tickets", "invoices"] && request.resource.data.n == 1;
+      allow update: if isStaff() && name in ["breakdowns", "workorders", "tickets", "invoices"] && request.resource.data.n == resource.data.n + 1;
     }
 
     // Plans de maintenance préventive : lecture du personnel, gestion réservée aux responsables.
@@ -179,6 +179,107 @@ service cloud.firestore {
         && request.resource.data.createdBy == resource.data.createdBy
         && request.resource.data.createdAt == resource.data.createdAt;
       allow delete: if isAdmin();
+    }
+
+
+    // ===== V2.6.0 Facturation : réservée aux responsables / administrateurs =====
+    function blLinesOk(l) {
+      return l is list && l.size() <= 80;
+    }
+    function blAmountsOk(d) {
+      return d.currency in ["GNF", "USD", "XOF", "EUR"]
+        && d.subtotal is number && d.subtotal >= 0
+        && d.discount is number && d.discount >= 0 && d.discount <= d.subtotal
+        && d.taxRate is number && d.taxRate >= 0 && d.taxRate <= 100
+        && d.taxAmount is number && d.taxAmount >= 0
+        && d.total is number && d.total >= 0
+        && d.paid is number && d.paid >= 0 && d.paid <= d.total;
+    }
+    function blInvoiceBase(d) {
+      return d.clientId is string && d.clientId.size() > 0 && d.clientId.size() <= 40
+        && d.clientName is string && d.clientName.size() > 0 && d.clientName.size() <= 120
+        && d.date is string && d.date.size() == 10
+        && d.dueDate is string && d.dueDate.size() <= 10
+        && blLinesOk(d.lines)
+        && d.get("periods", []) is list && d.get("periods", []).size() <= 10
+        && d.get("notes", "") is string && d.get("notes", "").size() <= 1000
+        && blAmountsOk(d);
+    }
+    match /billingClients/{id} {
+      allow read: if isManager();
+      allow create: if isManager()
+        && request.resource.data.name is string && request.resource.data.name.size() > 0 && request.resource.data.name.size() <= 120
+        && request.resource.data.get("machines", []) is list && request.resource.data.get("machines", []).size() <= 100
+        && request.resource.data.createdBy == request.auth.token.email
+        && request.resource.data.createdAt == request.time;
+      allow update: if isManager()
+        && request.resource.data.name is string && request.resource.data.name.size() > 0 && request.resource.data.name.size() <= 120
+        && request.resource.data.get("machines", []) is list && request.resource.data.get("machines", []).size() <= 100
+        && request.resource.data.createdBy == resource.data.createdBy
+        && request.resource.data.createdAt == resource.data.createdAt;
+      allow delete: if false;
+    }
+    match /billingRates/{id} {
+      allow read: if isManager();
+      allow create, update: if isManager()
+        && request.resource.data.label is string && request.resource.data.label.size() > 0 && request.resource.data.label.size() <= 120
+        && request.resource.data.kind in ["Heures machine", "Tonnage", "Main-d'œuvre", "Location", "Autre"]
+        && request.resource.data.unit is string && request.resource.data.unit.size() <= 20
+        && request.resource.data.price is number && request.resource.data.price >= 0
+        && request.resource.data.currency in ["GNF", "USD", "XOF", "EUR"];
+      allow delete: if isAdmin();
+    }
+    // Facture : brouillon librement modifiable ; une fois émise, les montants sont figés (seuls statut, encaissé et annulation évoluent).
+    match /invoices/{id} {
+      allow read: if isManager();
+      allow create: if isManager()
+        && request.resource.data.status == "Brouillon"
+        && request.resource.data.paid == 0
+        && blInvoiceBase(request.resource.data)
+        && request.resource.data.createdBy == request.auth.token.email
+        && request.resource.data.createdAt == request.time;
+      allow update: if isManager() && (
+        (resource.data.status == "Brouillon"
+          && request.resource.data.status in ["Brouillon", "Émise"]
+          && blInvoiceBase(request.resource.data)
+          && request.resource.data.paid == 0
+          && request.resource.data.createdBy == resource.data.createdBy
+          && request.resource.data.createdAt == resource.data.createdAt
+          && (request.resource.data.status == "Brouillon"
+              || (request.resource.data.number is string && request.resource.data.number.size() > 0 && request.resource.data.number.size() <= 30
+                  && request.resource.data.issuedAt == request.time)))
+        ||
+        (resource.data.status in ["Émise", "Payée partielle"]
+          && request.resource.data.status in ["Payée partielle", "Payée"]
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(["status", "paid", "updatedAt", "updatedBy"])
+          && request.resource.data.paid is number
+          && request.resource.data.paid > resource.data.paid
+          && request.resource.data.paid <= resource.data.total
+          && request.resource.data.updatedAt == request.time)
+        ||
+        (resource.data.status in ["Émise", "Payée partielle"] && isManager()
+          && request.resource.data.status == "Annulée"
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(["status", "voidReason", "voidedBy", "voidedAt"])
+          && request.resource.data.voidReason is string
+          && request.resource.data.voidReason.size() >= 3 && request.resource.data.voidReason.size() <= 300
+          && request.resource.data.voidedBy == request.auth.token.email
+          && request.resource.data.voidedAt == request.time)
+      );
+      allow delete: if isManager() && resource.data.status == "Brouillon";
+    }
+    // Encaissements : append-only.
+    match /invoicePayments/{id} {
+      allow read: if isManager();
+      allow create: if isManager()
+        && request.resource.data.keys().hasOnly(["invoiceId", "invoiceNumber", "date", "amount", "method", "reference", "createdAt", "createdBy"])
+        && request.resource.data.invoiceId is string
+        && request.resource.data.amount is number && request.resource.data.amount > 0
+        && request.resource.data.date is string && request.resource.data.date.size() == 10
+        && request.resource.data.method in ["Espèces", "Virement", "Chèque", "Mobile Money", "Autre"]
+        && request.resource.data.get("reference", "") is string && request.resource.data.get("reference", "").size() <= 60
+        && request.resource.data.createdBy == request.auth.token.email
+        && request.resource.data.createdAt == request.time;
+      allow update, delete: if false;
     }
 
     // Journal de traçabilité : lecture du personnel, création uniquement par son propre compte.
@@ -264,6 +365,44 @@ service cloud.firestore {
         && request.resource.data.createdAt == request.time;
       allow update: if canVoid();
       allow delete: if false;
+    }
+
+    // V2.4.0 — inspections avant prise de poste (journal append-only ; correction par annulation).
+    match /inspections/{id} {
+      allow read: if isStaff();
+      allow create: if isStaff()
+        && request.resource.data.inspectDate is string && request.resource.data.inspectDate.size() == 10
+        && request.resource.data.shift in ["Jour", "Nuit"]
+        && request.resource.data.machineCode is string
+        && request.resource.data.machineCode.size() > 0 && request.resource.data.machineCode.size() <= 40
+        && request.resource.data.inspector is string
+        && request.resource.data.inspector.size() > 0 && request.resource.data.inspector.size() <= 100
+        && request.resource.data.result in ["Conforme", "Anomalie"]
+        && request.resource.data.items is list
+        && request.resource.data.items.size() > 0 && request.resource.data.items.size() <= 60
+        && request.resource.data.nokCount is number && request.resource.data.nokCount >= 0
+        && (request.resource.data.get("meterHours", null) == null
+            || (request.resource.data.meterHours is number && request.resource.data.meterHours >= 0))
+        && request.resource.data.createdBy == request.auth.token.email
+        && request.resource.data.createdByUid == request.auth.uid
+        && request.resource.data.createdAt == request.time;
+      allow update: if canVoid();
+      allow delete: if false;
+    }
+
+    // V2.4.1 — photos d'inspection (JPEG compressé, ≤ ~210 Ko par photo, enregistrement unique).
+    match /inspectionPhotos/{id} {
+      allow read: if isStaff();
+      allow create: if isStaff()
+        && request.resource.data.inspectionId is string
+        && request.resource.data.inspectionId.size() > 0 && request.resource.data.inspectionId.size() <= 40
+        && request.resource.data.itemId is string && request.resource.data.itemId.size() <= 40
+        && request.resource.data.mime == "image/jpeg"
+        && request.resource.data.data is string && request.resource.data.data.size() <= 300000
+        && request.resource.data.createdBy == request.auth.token.email
+        && request.resource.data.createdByUid == request.auth.uid
+        && request.resource.data.createdAt == request.time;
+      allow update, delete: if false;
     }
 
     // V1.9.0 — cycles de transport et tonnage des camions miniers.
@@ -362,6 +501,104 @@ service cloud.firestore {
         && request.resource.data.name is string && request.resource.data.name.size() > 0
         && request.resource.data.name.size() <= 100;
       allow delete: if isAdmin();
+    }
+
+    // V2.5.0 — Tickets & messagerie. Annuaire du personnel (users/{uid} n'est lisible que par soi-même ou l'admin).
+    match /staffDirectory/{uid} {
+      allow read: if isStaff();
+      allow create, update: if signedIn() && validStaffDir(request.resource.data) && request.resource.data.uid == uid
+        && ((request.auth.uid == uid && request.resource.data.role == role() && request.resource.data.active == true) || isAdmin());
+      allow delete: if isAdmin();
+    }
+    function validStaffDir(d) {
+      return d.uid is string && d.displayName is string && d.displayName.size() <= 100
+        && d.get("email", "") is string && d.role in ["admin", "manager", "technician"] && d.active is bool;
+    }
+
+    function tkKeys() { return request.resource.data.diff(resource.data).affectedKeys(); }
+    function validTicket(d) {
+      return d.ref is string && d.titre is string && d.titre.size() >= 3 && d.titre.size() <= 150
+        && d.kind in ["Incident", "Panne", "Demande", "Autre"]
+        && d.priorite in ["Basse", "Moyenne", "Haute", "Critique"]
+        && d.status == "Ouvert"
+        && d.get("machine", "") is string && d.get("machine", "").size() <= 30
+        && d.get("description", "") is string && d.get("description", "").size() <= 1000
+        && d.get("assigneeUid", "") is string && d.get("assigneeUid", "").size() <= 40
+        && d.get("assigneeName", "") is string && d.get("assigneeName", "").size() <= 100
+        && d.createdByUid == request.auth.uid && d.createdBy == request.auth.token.email
+        && d.createdAt == request.time && d.lastMessageAt == request.time
+        && d.lastMessageByUid == request.auth.uid && d.msgCount == 1;
+    }
+    // Nouveau message : horodatage serveur, auteur = utilisateur connecté, compteur +1 ; fil clos réservé aux responsables.
+    function tkBumpOk() {
+      return tkKeys().hasAll(["lastMessageAt", "msgCount"])
+        && request.resource.data.lastMessageAt == request.time
+        && request.resource.data.lastMessageByUid == request.auth.uid
+        && request.resource.data.msgCount == resource.data.msgCount + 1
+        && request.resource.data.lastMessageByName is string && request.resource.data.lastMessageByName.size() <= 100
+        && request.resource.data.lastMessagePreview is string && request.resource.data.lastMessagePreview.size() <= 80
+        && (resource.data.status != "Clos" || isManager());
+    }
+    // Statut / priorité / assignation : responsable, créateur ou assigné ; prise en charge libre si non assigné ; clôture et réouverture : responsable.
+    function tkFlowOk() {
+      return request.resource.data.status in ["Ouvert", "En cours", "En attente", "Résolu", "Clos"]
+        && request.resource.data.priorite in ["Basse", "Moyenne", "Haute", "Critique"]
+        && request.resource.data.get("assigneeUid", "") is string && request.resource.data.get("assigneeUid", "").size() <= 40
+        && request.resource.data.get("assigneeName", "") is string && request.resource.data.get("assigneeName", "").size() <= 100
+        && request.resource.data.get("breakdownRef", "") is string && request.resource.data.get("breakdownRef", "").size() <= 40
+        && (isManager() || resource.data.createdByUid == request.auth.uid || resource.data.get("assigneeUid", "") == request.auth.uid
+            || (resource.data.get("assigneeUid", "") == "" && request.resource.data.get("assigneeUid", "") == request.auth.uid))
+        && ((request.resource.data.status == "Clos" || resource.data.status == "Clos") ? isManager() : true)
+        && (!tkKeys().hasAny(["closedAt"]) || request.resource.data.closedAt == request.time);
+    }
+    match /tickets/{id} {
+      allow read: if isStaff();
+      allow create: if isStaff() && validTicket(request.resource.data) && id == request.resource.data.ref;
+      allow update: if isStaff() && request.resource.data.ref == resource.data.ref
+        && tkKeys().hasOnly(["status", "priorite", "assigneeUid", "assigneeName", "breakdownRef", "closedAt", "closedBy",
+             "updatedAt", "updatedBy", "lastMessageAt", "lastMessageByUid", "lastMessageByName", "lastMessagePreview", "msgCount"])
+        && request.resource.data.updatedAt == request.time
+        && (!tkKeys().hasAny(["lastMessageAt", "lastMessageByUid", "lastMessageByName", "lastMessagePreview", "msgCount"]) || tkBumpOk())
+        && (!tkKeys().hasAny(["status", "priorite", "assigneeUid", "assigneeName", "breakdownRef", "closedAt", "closedBy"]) || tkFlowOk());
+      allow delete: if isAdmin();
+    }
+    function validTicketMsg(d) {
+      return d.kind in ["msg", "system"] && d.authorUid == request.auth.uid
+        && d.authorName is string && d.authorName.size() <= 100
+        && d.get("text", "") is string && d.get("text", "").size() <= 2000
+        && d.get("photos", []) is list && d.get("photos", []).size() <= 3
+        && (d.get("text", "").size() > 0 || d.get("photos", []).size() > 0)
+        && d.createdAt == request.time;
+    }
+    // Fil de discussion append-only (ni modification ni suppression côté client).
+    match /tickets/{tid}/messages/{mid} {
+      allow read: if isStaff();
+      allow create: if isStaff() && validTicketMsg(request.resource.data)
+        && (request.resource.data.kind == "system"
+            || getAfter(/databases/$(database)/documents/tickets/$(tid)).data.status != "Clos");
+      allow update, delete: if false;
+    }
+    match /ticketPhotos/{id} {
+      allow read: if isStaff();
+      allow create: if isStaff()
+        && request.resource.data.ticketRef is string && request.resource.data.ticketRef.size() > 0 && request.resource.data.ticketRef.size() <= 40
+        && request.resource.data.messageId is string && request.resource.data.messageId.size() <= 40
+        && request.resource.data.mime == "image/jpeg"
+        && request.resource.data.data is string && request.resource.data.data.size() <= 300000
+        && request.resource.data.createdBy == request.auth.token.email
+        && request.resource.data.createdByUid == request.auth.uid
+        && request.resource.data.createdAt == request.time;
+      allow update, delete: if false;
+    }
+    // Pastille « non lu » : un marqueur de lecture par personne et par ticket, visible de lui seul.
+    match /ticketReads/{rid} {
+      allow read: if isStaff() && resource.data.uid == request.auth.uid;
+      allow create, update: if isStaff() && request.resource.data.uid == request.auth.uid
+        && request.resource.data.ticketRef is string && request.resource.data.ticketRef.size() <= 40
+        && rid == request.auth.uid + "_" + request.resource.data.ticketRef
+        && request.resource.data.keys().hasOnly(["uid", "ticketRef", "lastReadAt"])
+        && request.resource.data.lastReadAt == request.time;
+      allow delete: if false;
     }
 
     // Tout le reste est fermé (les règles s'additionnent : cette règle ne fait que refuser ce qui n'est pas autorisé ci-dessus).
