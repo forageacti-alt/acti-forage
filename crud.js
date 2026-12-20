@@ -1,8 +1,74 @@
 // Modules Pannes et Ordres de travail : Cloud Firestore, numérotation automatique, droits par rôle.
-const TAGS={"Résolue":"good","Terminé":"good","Basse":"good","En cours":"warn","Moyenne":"warn","Haute":"bad","Critique":"bad","Annulé":"","Déclarée":"bad","À diagnostiquer":"warn","Planifié":""};
+const TAGS={"Résolue":"good","Terminé":"good","Basse":"good","En cours":"warn","Moyenne":"warn","Haute":"bad","Critique":"bad","Annulé":"","Déclarée":"bad","À diagnostiquer":"warn","Planifié":"","Préventive":"good","Corrective":"bad","Prédictive":"warn","Améliorative":"","Inspection":"","Valide":"good","Expire bientôt":"warn","Expiré":"bad","Sans échéance":"","Actif":"good","Inactif":"","OK":"good","Niveau bas":"warn","Stock négatif":"bad","Réception (livraison)":"good","Ajustement jauge (+)":"warn","Ajustement jauge (-)":"warn"};
 const today=()=>localISODate();
 const fmtDate=v=>v&&/^\d{4}-\d{2}-\d{2}$/.test(v)?v.split("-").reverse().join("/"):(v||"—");
 const parcCodes=()=>parc.map(e=>e.code);
+
+// V2.7.0 : tanks de carburant. Stock = stock initial + réceptions/ajustements (+) − ajustements (−) − ravitaillements liés au tank.
+const FUEL_RCV="Réception (livraison)",FUEL_ADJ_P="Ajustement jauge (+)",FUEL_ADJ_M="Ajustement jauge (-)";
+const fmtL=v=>v===undefined||v===null||v===""||isNaN(Number(v))?"—":Number(v).toLocaleString("fr-FR",{maximumFractionDigits:1});
+const fuelTankNames=()=>(crudState.fueltanks?.items||[]).filter(t=>t.status!=="Inactif").map(t=>t.name).filter(Boolean).sort();
+const fuelRelated=p=>p==="fuel"||p==="fueltanks"||p==="fuelreceipts";
+function fuelRecompute(){
+  const tanks=crudState.fueltanks?.items||[],rc=crudState.fuelreceipts?.items||[],lg=crudState.fuel?.items||[];
+  tanks.forEach(t=>{
+    let s=Number(t.openingStock||0);
+    rc.forEach(r=>{if(r.tank!==t.name)return;const q=Number(r.quantity||0);s+=r.type===FUEL_ADJ_M?-q:q;});
+    lg.forEach(f=>{if(f.tank===t.name&&(f.unit||"L")==="L")s-=Number(f.quantity||0);});
+    s=Math.round(s*10)/10;
+    const cap=Number(t.capacity||0),min=Number(t.minLevel||0);
+    t.stock=s;t.fillPct=cap>0?Math.round(Math.max(0,s)/cap*100)+" %":"—";
+    t.level=s<0?"Stock négatif":(min>0&&s<=min?"Niveau bas":"OK");
+  });
+}
+function fuelTankPanel(){
+  const tanks=(crudState.fueltanks?.items||[]).filter(t=>t.status!=="Inactif");
+  if(!tanks.length)return `<section class="panel tank-panel"><div class="panel-head"><div><h3>⛽ Tanks de carburant</h3><small>Aucun tank enregistré. Créez vos tanks dans « Tanks carburant » pour suivre le stock.</small></div></div></section>`;
+  const total=tanks.reduce((s,t)=>s+Number(t.stock||0),0);
+  const cards=tanks.map(t=>{
+    const cap=Number(t.capacity||0),pct=cap>0?Math.max(0,Math.min(100,Number(t.stock||0)/cap*100)):0;
+    const cls=t.level==="Stock négatif"?"bad":t.level==="Niveau bas"?"warn":"good";
+    return `<div class="tank-card ${cls}"><div class="tank-top"><b>${esc(t.name)}</b><span class="tag ${cls==="good"?"good":cls}">${esc(t.level)}</span></div><small>${esc([t.site,t.product||"Diesel"].filter(Boolean).join(" · "))}</small><div class="tank-bar"><i style="width:${pct}%"></i></div><div class="tank-nums"><strong>${fmtL(t.stock)} L</strong><small>sur ${fmtL(cap)} L · ${Math.round(pct)} %</small></div></div>`;
+  }).join("");
+  return `<section class="panel tank-panel"><div class="panel-head"><div><h3>⛽ Tanks de carburant</h3><small>Stock total : <b>${fmtL(total)} L</b> · calculé automatiquement (stock initial + réceptions − ravitaillements)</small></div></div><div class="tank-grid">${cards}</div></section>`;
+}
+const MAINT_TYPES=["Préventive","Corrective","Prédictive","Améliorative","Inspection"];
+const VD_TYPES=["Assurance","Carte grise","Visite technique","Vignette / taxe","Permis / autorisation d'exploiter","Contrôle réglementaire","Contrat de location","Autre"];
+const VD_WARN_DAYS=30;
+const fmtDays=v=>v===undefined||v===null?"—":(v<0?"Expiré depuis "+(-v)+" j":v+" j");
+const docValidity=date=>{
+  if(!date||!/^\d{4}-\d{2}-\d{2}$/.test(date))return {n:undefined,v:"Sans échéance"};
+  const t0=new Date();t0.setHours(0,0,0,0);
+  const n=Math.round((new Date(date+"T00:00:00")-t0)/864e5);
+  return {n,v:n<0?"Expiré":n<=VD_WARN_DAYS?"Expire bientôt":"Valide"};
+};
+function vdRecompute(){
+  const st=crudState.vehicledocs;
+  if(st){
+    st.items.forEach(d=>{const r=docValidity(d.expiryDate);d.daysLeft=r.n;d.validity=r.v;});
+    st.items.sort((a,b)=>String(a.expiryDate||"9999-99-99").localeCompare(String(b.expiryDate||"9999-99-99")));
+  }
+  (crudState.operators?.items||[]).forEach(o=>{
+    const p=docValidity(o.licenseExpiry),m=docValidity(o.medicalExpiry);
+    o.licenseDays=p.n;o.licenseValidity=o.licenseExpiry?p.v:"—";
+    o.medicalDays=m.n;o.medicalValidity=o.medicalExpiry?m.v:"—";
+  });
+}
+function opAlerts(){
+  return (crudState.operators?.items||[]).filter(o=>o.status!=="Inactif").flatMap(o=>[["Permis",o.licenseValidity,o.licenseDays],["Visite médicale",o.medicalValidity,o.medicalDays]].filter(x=>x[1]==="Expiré"||x[1]==="Expire bientôt").map(x=>({name:o.name,what:x[0],v:x[1],n:x[2]})));
+}
+function opPanel(){
+  const al=opAlerts(),exp=al.filter(x=>x.v==="Expiré"),soon=al.filter(x=>x.v==="Expire bientôt");
+  const line=(l,cls)=>l.length?`<p class="vd-line ${cls}">${l.slice(0,8).map(x=>`<b>${esc(x.name)}</b> · ${esc(x.what)} (${esc(fmtDays(x.n))})`).join(" — ")}${l.length>8?" — …":""}</p>`:"";
+  return `<section class="panel vd-panel"><div class="panel-head"><div><h3>Permis & visites médicales</h3><small><span class="tag bad">${exp.length} expiré(s)</span> <span class="tag warn">${soon.length} à renouveler sous ${VD_WARN_DAYS} j</span> · conducteurs actifs uniquement</small></div></div>${line(exp,"bad")}${line(soon,"warn")}${al.length?"":'<p class="vd-line"><small>Aucune échéance à surveiller. Renseignez le permis et la visite médicale dans la fiche de chaque conducteur.</small></p>'}</section>`;
+}
+function vdPanel(){
+  const it=crudState.vehicledocs?.items||[];
+  const exp=it.filter(d=>d.validity==="Expiré"),soon=it.filter(d=>d.validity==="Expire bientôt"),ok=it.filter(d=>d.validity==="Valide"||d.validity==="Sans échéance");
+  const withDocs=new Set(it.map(d=>d.machine)),without=(typeof parc!=="undefined"?parc:[]).map(e=>e.code).filter(c=>c&&!withDocs.has(c));
+  const line=(l,cls)=>l.length?`<p class="vd-line ${cls}">${l.slice(0,6).map(d=>`<b>${esc(d.machine)}</b> · ${esc(d.docType)} (${esc(fmtDays(d.daysLeft))})`).join(" — ")}${l.length>6?" — …":""}</p>`:"";
+  return `<section class="panel vd-panel"><div class="panel-head"><div><h3>Suivi des documents</h3><small><span class="tag bad">${exp.length} expiré(s)</span> <span class="tag warn">${soon.length} à renouveler sous ${VD_WARN_DAYS} j</span> <span class="tag good">${ok.length} valide(s)</span></small></div></div>${line(exp,"bad")}${line(soon,"warn")}${without.length?`<p class="vd-line"><small>Machines sans aucun document enregistré : ${esc(without.slice(0,12).join(", "))}${without.length>12?"…":""}</small></p>`:""}</section>`;
+}
 const CRUD={
  breakdowns:{
   collection:"breakdowns",photos:true,counter:"breakdowns",prefix:"PAN",title:"Pannes",sub:"Déclarations, diagnostics et résolution des incidents.",noun:"panne",
@@ -22,24 +88,39 @@ const CRUD={
  },
  workorders:{
   collection:"workorders",photos:true,counter:"workorders",prefix:"OT",title:"Ordres de travail",sub:"Création et suivi des travaux de maintenance.",noun:"ordre de travail",
-  statusField:"statut",statuses:["Planifié","En cours","Terminé","Annulé"],filters:{priority:true,machine:true},
+  statusField:"statut",statuses:["Planifié","En cours","Terminé","Annulé"],filters:{priority:true,machine:true,type:true},
   create:["admin","manager"],edit:["admin","manager","technician"],del:["admin"],
   techFields:["statut","notes"], // un technicien ne modifie que ces champs
   fields:[
    {k:"machine",l:"Machine *",t:"select",opts:parcCodes,req:true},
    {k:"travail",l:"Travail à réaliser *",t:"text",req:true,max:150,wide:true},
-   {k:"type",l:"Type",t:"select",opts:["Préventive","Corrective","Inspection"],def:"Préventive"},
+   {k:"type",l:"Type de maintenance",t:"select",opts:MAINT_TYPES,def:"Préventive"},
    {k:"priorite",l:"Priorité",t:"select",opts:["Basse","Moyenne","Haute","Critique"],def:"Moyenne"},
    {k:"responsable",l:"Responsable",t:"text",max:80},
    {k:"dateEcheance",l:"Échéance",t:"date"},
    {k:"statut",l:"Statut *",t:"select",opts:["Planifié","En cours","Terminé","Annulé"],def:"Planifié"},
    {k:"notes",l:"Notes",t:"textarea",max:500,wide:true}],
-  cols:[["ref","Référence"],["machine","Machine"],["travail","Travail"],["responsable","Responsable"],["dateEcheance","Échéance",0,fmtDate],["priorite","Priorité",1],["statut","Statut",1]]
+  cols:[["ref","Référence"],["machine","Machine"],["travail","Travail"],["type","Type",1],["responsable","Responsable"],["dateEcheance","Échéance",0,fmtDate],["priorite","Priorité",1],["statut","Statut",1]]
  },
  fuel:{
   collection:"fuelLogs",counter:"fuelLogs",prefix:"CARB",title:"Carburant & lubrifiants",sub:"Ravitaillements, consommation et suivi par équipement.",noun:"ravitaillement",filters:{machine:true},statusField:"product",statuses:["Diesel","Huile moteur","Huile hydraulique","Liquide de refroidissement","Graisse"],create:["admin","manager","technician"],edit:["admin","manager"],del:["admin"],
-  fields:[{k:"date",l:"Date *",t:"date",def:today,req:true},{k:"machine",l:"Machine *",t:"select",opts:parcCodes,req:true},{k:"product",l:"Produit *",t:"select",opts:["Diesel","Huile moteur","Huile hydraulique","Liquide de refroidissement","Graisse"],req:true},{k:"quantity",l:"Quantité *",t:"number",req:true},{k:"unit",l:"Unité",t:"select",opts:["L","kg","unité"],def:"L"},{k:"meter",l:"Compteur (h/km)",t:"number"},{k:"operator",l:"Conducteur / demandeur",t:"text",max:80},{k:"supplier",l:"Fournisseur / station",t:"text",max:100},{k:"unitCost",l:"Prix unitaire (GNF par unité)",t:"number"},{k:"notes",l:"Observations",t:"textarea",max:300,wide:true}],
-  cols:[["ref","Référence"],["date","Date",0,fmtDate],["machine","Machine"],["product","Produit"],["quantity","Quantité (L)"],["meter","Compteur"],["operator","Conducteur"]]
+  fields:[{k:"date",l:"Date *",t:"date",def:today,req:true},{k:"machine",l:"Machine *",t:"select",opts:parcCodes,req:true},{k:"product",l:"Produit *",t:"select",opts:["Diesel","Huile moteur","Huile hydraulique","Liquide de refroidissement","Graisse"],req:true},{k:"tank",l:"Tank source (déduit du stock)",t:"select",opts:fuelTankNames,blank:true},{k:"quantity",l:"Quantité *",t:"number",req:true},{k:"unit",l:"Unité",t:"select",opts:["L","kg","unité"],def:"L"},{k:"meter",l:"Compteur (h/km)",t:"number"},{k:"operator",l:"Conducteur / demandeur",t:"text",max:80},{k:"supplier",l:"Fournisseur / station",t:"text",max:100},{k:"unitCost",l:"Prix unitaire (GNF par unité)",t:"number"},{k:"notes",l:"Observations",t:"textarea",max:300,wide:true}],
+  cols:[["ref","Référence"],["date","Date",0,fmtDate],["machine","Machine"],["product","Produit"],["tank","Tank"],["quantity","Quantité (L)"],["meter","Compteur"],["operator","Conducteur"]]
+ },
+ fueltanks:{
+  collection:"fuelTanks",counter:"fuelTanks",prefix:"TANK",title:"Tanks carburant",sub:"Cuves de stockage : capacité, stock actuel et seuil d'alerte.",noun:"tank",filters:{},statusField:"status",statuses:["Actif","Inactif"],create:["admin","manager"],edit:["admin","manager"],del:["admin"],
+  fields:[{k:"name",l:"Nom du tank * (ne plus modifier après usage)",t:"text",max:80,req:true},{k:"site",l:"Site / emplacement",t:"text",max:100},{k:"product",l:"Produit",t:"select",opts:["Diesel","Essence","Autre"],def:"Diesel"},{k:"capacity",l:"Capacité (L) *",t:"number",req:true},{k:"openingStock",l:"Stock initial (L) — 0 si vide",t:"number"},{k:"minLevel",l:"Seuil d'alerte (L)",t:"number"},{k:"status",l:"Statut",t:"select",opts:["Actif","Inactif"],def:"Actif"},{k:"notes",l:"Observations",t:"textarea",max:300,wide:true}],
+  cols:[["name","Tank"],["site","Site"],["product","Produit"],["capacity","Capacité (L)",0,fmtL],["stock","Stock actuel (L)",0,fmtL],["fillPct","Remplissage"],["level","Niveau",1],["status","Statut",1]]
+ },
+ fuelreceipts:{
+  collection:"fuelReceipts",counter:"fuelReceipts",prefix:"RCV",title:"Réceptions & ajustements",sub:"Livraisons de carburant dans les tanks et corrections de jauge.",noun:"mouvement de tank",filters:{},statusField:"type",statuses:[FUEL_RCV,FUEL_ADJ_P,FUEL_ADJ_M],create:["admin","manager","technician"],edit:["admin","manager"],del:["admin"],
+  fields:[{k:"date",l:"Date *",t:"date",def:today,req:true},{k:"tank",l:"Tank *",t:"select",opts:fuelTankNames,req:true},{k:"type",l:"Type de mouvement *",t:"select",opts:()=>currentRole==="technician"?[FUEL_RCV]:[FUEL_RCV,FUEL_ADJ_P,FUEL_ADJ_M],def:FUEL_RCV,req:true},{k:"quantity",l:"Quantité (L) *",t:"number",req:true},{k:"supplier",l:"Fournisseur",t:"text",max:100},{k:"delNote",l:"N° bon de livraison",t:"text",max:60},{k:"unitCost",l:"Prix unitaire (GNF par litre)",t:"number"},{k:"notes",l:"Observations / motif de l'ajustement",t:"textarea",max:300,wide:true}],
+  cols:[["date","Date",0,fmtDate],["tank","Tank"],["type","Type",1],["quantity","Quantité (L)",0,fmtL],["supplier","Fournisseur"],["delNote","N° BL"]]
+ },
+ vehicledocs:{
+  collection:"vehicleDocs",photos:true,counter:"vehicleDocs",prefix:"DOC",title:"Documents véhicules",sub:"Assurance, carte grise, visite technique… avec dates d'expiration et alertes.",noun:"document",filters:{machine:true},statusField:"docType",statuses:VD_TYPES,create:["admin","manager"],edit:["admin","manager"],del:["admin"],
+  fields:[{k:"machine",l:"Machine / véhicule *",t:"select",opts:parcCodes,req:true},{k:"docType",l:"Type de document *",t:"select",opts:VD_TYPES,def:"Assurance",req:true},{k:"number",l:"N° du document / police",t:"text",max:80},{k:"issuer",l:"Organisme / assureur",t:"text",max:100},{k:"issueDate",l:"Date d'émission",t:"date"},{k:"expiryDate",l:"Date d'expiration",t:"date"},{k:"cost",l:"Coût (GNF)",t:"number"},{k:"notes",l:"Observations",t:"textarea",max:300,wide:true}],
+  cols:[["machine","Machine"],["docType","Document"],["number","N°"],["issuer","Organisme"],["expiryDate","Expiration",0,fmtDate],["daysLeft","Délai",0,fmtDays],["validity","Validité",1]]
  },
  tires:{
   collection:"tires",photos:true,counter:"tires",prefix:"PNEU",title:"Pneumatiques",sub:"Cycle de vie, positions, permutations et coûts des pneus.",noun:"pneumatique",filters:{machine:true},statusField:"status",statuses:["En stock","En service","À contrôler","Réformé"],create:["admin","manager"],edit:["admin","manager","technician"],del:["admin"],
@@ -53,11 +134,11 @@ const CRUD={
  },
  operators:{
   collection:"operators",counter:"operators",prefix:"COND",title:"Opérateurs & conducteurs",sub:"Affectations, catégories d'engins autorisées et suivi des équipes.",noun:"opérateur",filters:{machine:true},statusField:"status",statuses:["Actif","Suspendu","Inactif"],create:["admin","manager"],edit:["admin","manager"],del:["admin"],
-  fields:[{k:"name",l:"Nom complet *",t:"text",req:true,max:100},{k:"employeeId",l:"Matricule",t:"text",max:30},{k:"machine",l:"Machine affectée",t:"select",opts:parcCodes},{k:"qualification",l:"Qualification / permis",t:"text",max:100},{k:"shift",l:"Équipe / poste",t:"select",custom:"teams",opts:["Jour","Nuit","Rotation A","Rotation B","Rotation C"]},{k:"phone",l:"Téléphone",t:"text",max:30},{k:"status",l:"Statut",t:"select",opts:["Actif","Suspendu","Inactif"],def:"Actif"}],
-  cols:[["ref","Code"],["name","Nom"],["machine","Machine"],["qualification","Habilitation"],["shift","Équipe"],["status","Statut",1]]
+  fields:[{k:"name",l:"Nom complet *",t:"text",req:true,max:100},{k:"employeeId",l:"Matricule",t:"text",max:30},{k:"machine",l:"Machine affectée",t:"select",opts:parcCodes},{k:"qualification",l:"Qualification / habilitation",t:"text",max:100},{k:"licenseNumber",l:"N° du permis de conduire",t:"text",max:60},{k:"licenseCategories",l:"Catégories du permis (B, C, EC, engins…)",t:"text",max:60},{k:"licenseExpiry",l:"Permis — date d'expiration",t:"date"},{k:"medicalExpiry",l:"Visite médicale — date d'expiration",t:"date"},{k:"shift",l:"Équipe / poste",t:"select",custom:"teams",opts:["Jour","Nuit","Rotation A","Rotation B","Rotation C"]},{k:"phone",l:"Téléphone",t:"text",max:30},{k:"status",l:"Statut",t:"select",opts:["Actif","Suspendu","Inactif"],def:"Actif"}],
+  cols:[["ref","Code"],["name","Nom"],["machine","Machine"],["qualification","Habilitation"],["licenseExpiry","Permis – expiration",0,fmtDate],["licenseValidity","Permis",1],["medicalValidity","Visite médicale",1],["shift","Équipe"],["status","Statut",1]]
  }
 };
-const crudState={};Object.keys(CRUD).forEach(k=>crudState[k]={items:[],unsub:null,error:"",filter:"",search:"",priority:"",machine:"",dateFrom:"",dateTo:""});
+const crudState={};Object.keys(CRUD).forEach(k=>crudState[k]={items:[],unsub:null,error:"",filter:"",search:"",priority:"",machine:"",type:"",dateFrom:"",dateTo:""});
 const crudCan=(k,a)=>CRUD[k][a].includes(currentRole);
 
 function startCruds(){
@@ -65,7 +146,7 @@ function startCruds(){
   Object.keys(CRUD).forEach(k=>{
     const st=crudState[k];
     st.unsub=window.ACTI_FIREBASE.db.collection(CRUD[k].collection).orderBy("ref","desc").onSnapshot(snap=>{
-      st.items=snap.docs.map(d=>({id:d.id,...d.data()}));st.error="";if(currentPage===k)render(k);
+      st.items=snap.docs.map(d=>({id:d.id,...d.data()}));st.error="";fuelRecompute();vdRecompute();if(typeof updateNotifBadge==="function")updateNotifBadge();if(currentPage===k||(fuelRelated(k)&&fuelRelated(currentPage))||(k==="workorders"&&currentPage==="maintenance"))render(currentPage);
     },err=>{
       console.error("Firestore "+k+":",err);
       st.error=err.code==="permission-denied"?"Accès refusé par les règles Firestore. Déployez les règles à jour et vérifiez votre rôle.":"Lecture impossible : "+(err.message||err.code);
@@ -73,16 +154,17 @@ function startCruds(){
     });
   });
 }
-function stopCruds(){Object.keys(CRUD).forEach(k=>{const st=crudState[k];if(st.unsub){st.unsub();st.unsub=null;}st.items=[];st.error="";st.filter="";st.search="";st.priority="";st.machine="";st.dateFrom="";st.dateTo="";});}
+function stopCruds(){Object.keys(CRUD).forEach(k=>{const st=crudState[k];if(st.unsub){st.unsub();st.unsub=null;}st.items=[];st.error="";st.filter="";st.search="";st.priority="";st.machine="";st.type="";st.dateFrom="";st.dateTo="";});}
 
 function crudFiltered(k){
   const c=CRUD[k],st=crudState[k];
   return st.items.filter(i=>{
     const hay=[i.ref,...c.fields.map(f=>i[f.k])].join(" ").toLowerCase();
-    const dateValue=String(i.dateDeclaration||i.date||i.dateEcheance||i.createdAt?.toDate?.().toISOString?.().slice(0,10)||"").slice(0,10);
+    const dateValue=String(i.dateDeclaration||i.date||i.dateEcheance||i.expiryDate||i.createdAt?.toDate?.().toISOString?.().slice(0,10)||"").slice(0,10);
     return (!st.filter||i[c.statusField]===st.filter)
       &&(!st.priority||String(i.priorite||i.priority||"")===st.priority)
       &&(!st.machine||String(i.machine||"")===st.machine)
+      &&(!st.type||String(i.type||"")===st.type)
       &&(!st.search||hay.includes(st.search.toLowerCase()))
       &&(!st.dateFrom||(dateValue&&dateValue>=st.dateFrom))
       &&(!st.dateTo||(dateValue&&dateValue<=st.dateTo));
@@ -99,11 +181,13 @@ function renderCrud(k){
   const machineOpts=[...new Set(st.items.map(i=>i.machine).filter(Boolean))].sort();
   const priorityOpts=["Basse","Moyenne","Haute","Critique"];
   content.innerHTML=`<div class="panel-head"><div><h2>${c.title}</h2><small>${c.sub} · ${list.length} résultat(s) / ${st.items.length}</small></div></div>
-  <section class="panel advanced-filter-panel"><div class="advanced-filter-title"><b>⌕ Filtres avancés</b><button type="button" class="mini" id="crud-reset">Réinitialiser</button></div>
+  ${k==="fuel"||k==="fuelreceipts"?fuelTankPanel():k==="vehicledocs"?vdPanel():k==="operators"?opPanel():""}
+  <section class="panel advanced-filter-panel af-collapsible${afCls("crud-"+k)}"><div class="advanced-filter-title"><b>⌕ Filtres avancés</b><span class="af-actions">${afBtn("crud-"+k)}<button type="button" class="mini" id="crud-reset">Réinitialiser</button></span></div>
   <div class="advanced-filter-grid">
   <label>Recherche globale<input class="search" id="search" placeholder="Référence, machine, description…" value="${esc(st.search)}"></label>
   <label>Statut<select id="crud-filter"><option value="">Tous les statuts</option>${c.statuses.map(v=>`<option value="${esc(v)}"${v===st.filter?" selected":""}>${esc(v)}</option>`).join("")}</select></label>
   ${fl.priority?`<label>Priorité<select id="crud-priority"><option value="">Toutes les priorités</option>${priorityOpts.map(v=>`<option${v===st.priority?" selected":""}>${v}</option>`).join("")}</select></label>`:""}
+  ${fl.type?`<label>Type de maintenance<select id="crud-type"><option value="">Tous les types</option>${MAINT_TYPES.map(v=>`<option${v===st.type?" selected":""}>${v}</option>`).join("")}</select></label>`:""}
   ${fl.machine?`<label>Machine<select id="crud-machine"><option value="">Toutes les machines</option>${machineOpts.map(v=>`<option${v===st.machine?" selected":""}>${esc(v)}</option>`).join("")}</select></label>`:""}
   <label>Du<input type="date" id="crud-from" value="${esc(st.dateFrom)}"></label><label>Au<input type="date" id="crud-to" value="${esc(st.dateTo)}"></label>
   </div></section>
@@ -111,8 +195,8 @@ function renderCrud(k){
   <div class="table-wrap"><table id="table"><thead><tr>${c.cols.map(x=>`<th>${x[1]}</th>`).join("")}<th class="no-print">Actions</th></tr></thead><tbody>${body}</tbody></table></div>`;
   const bind=(id,key)=>document.getElementById(id)?.addEventListener("change",e=>{st[key]=e.target.value;render(k);});
   document.getElementById("search").addEventListener("input",e=>{st.search=e.target.value;render(k);const el=document.getElementById("search");el.focus();el.setSelectionRange(el.value.length,el.value.length);});
-  bind("crud-filter","filter");bind("crud-priority","priority");bind("crud-machine","machine");bind("crud-from","dateFrom");bind("crud-to","dateTo");
-  document.getElementById("crud-reset").addEventListener("click",()=>{Object.assign(st,{filter:"",search:"",priority:"",machine:"",dateFrom:"",dateTo:""});render(k);});
+  bind("crud-filter","filter");bind("crud-priority","priority");bind("crud-machine","machine");bind("crud-type","type");bind("crud-from","dateFrom");bind("crud-to","dateTo");
+  document.getElementById("crud-reset").addEventListener("click",()=>{Object.assign(st,{filter:"",search:"",priority:"",machine:"",type:"",dateFrom:"",dateTo:""});render(k);});
 }
 
 // Export CSV : reprend exactement les lignes filtrées affichées à l'écran.

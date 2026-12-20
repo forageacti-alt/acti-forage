@@ -54,7 +54,9 @@ function alertsSummary(){
   const late=(maintenanceState.plans||[]).filter(p=>p.active!==false&&maintenanceDue(p).status==="En retard").length;
   const crit=(crudState.breakdowns?.items||[]).filter(b=>b.statut!=="Résolue"&&["Critique","Haute"].includes(b.priorite)).length;
   const low=(typeof mpState!=="undefined"?mpState.parts:[]).filter(p=>Number(p.stock||0)<=Number(p.minStock||0)).length;
-  return {late,crit,low,total:late+crit+low};
+  const docs=(crudState.vehicledocs?.items||[]).filter(d=>d.validity==="Expiré"||d.validity==="Expire bientôt").length;
+  const ops=(typeof opAlerts==="function"?opAlerts().length:0);
+  return {late,crit,low,docs,ops,total:late+crit+low+docs+ops};
 }
 function updateNotifBadge(){const el=document.getElementById("notif-count");if(!el)return;const a=alertsSummary();el.textContent=a.total>99?"99+":a.total;el.style.display=a.total?"":"none";}
 let notifTimer=null;
@@ -80,7 +82,7 @@ function dashboard(){const s=parcStats();const dg=donutGradient([["#16a34a",s.ok
 function render(page="dashboard"){if(currentRole&&!canPage(page))page="dashboard";if(page!==currentPage)content.dataset.ui="";currentPage=page;document.querySelectorAll(".nav").forEach(b=>b.classList.toggle("active",b.dataset.page===page));if(page==="dashboard"){content.innerHTML=dashboard();return}if(page==="equipment"){renderEquipment();return}if(page==="maintenance"){renderMaintenance();return}if(page==="admin"){renderSettings();return}if(page==="audit"){renderAudit();return}if(page==="shift"){renderShift();return}if(page==="operations"){renderOperations();return}if(page==="haulage"){renderHaulage();return}if(page==="inspections"){renderInspections();return}if(page==="tickets"){renderTickets();return}if(page==="billing"){renderBilling();return}if(page==="pilotage"){renderPilotage();return}if(page==="reports"){renderOperationalReports();return}if(page==="parts"){renderParts();return}if(CRUD[page]){renderCrud(page);return}content.innerHTML=dashboard();}
 document.addEventListener("click",e=>{let nav=e.target.closest("[data-page]");if(nav){render(nav.dataset.page);document.getElementById("sidebar").classList.remove("open")}});
 document.getElementById("hamburger").addEventListener("click",()=>document.getElementById("sidebar").classList.toggle("open"));
-document.getElementById("notifications").addEventListener("click",()=>{const a=alertsSummary();notify(a.total?`Alertes : ${a.late} plan(s) préventif(s) en retard · ${a.crit} panne(s) haute/critique ouverte(s) · ${a.low} pièce(s) sous le seuil.`:"Aucune alerte en cours.");});
+document.getElementById("notifications").addEventListener("click",()=>{const a=alertsSummary();notify(a.total?`Alertes : ${a.late} plan(s) préventif(s) en retard · ${a.crit} panne(s) haute/critique ouverte(s) · ${a.low} pièce(s) sous le seuil · ${a.docs} document(s) véhicule expiré(s) ou à renouveler · ${a.ops} permis/visite(s) médicale(s) de conducteur à renouveler.`:"Aucune alerte en cours.");});
 // Installation de l'application (PWA) sur les appareils compatibles.
 let deferredInstallPrompt=window.__installEvt||null;
 const installButtons=[document.getElementById("install-app-login"),document.getElementById("install-app-top")].filter(Boolean);

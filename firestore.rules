@@ -160,7 +160,7 @@ service cloud.firestore {
       allow read: if isStaff();
       allow create: if isStaff()
         && request.resource.data.keys().hasOnly(["col", "data", "thumb", "createdAt", "createdBy"])
-        && request.resource.data.col in ["equipment", "breakdowns", "workorders", "tires"]
+        && request.resource.data.col in ["equipment", "breakdowns", "workorders", "tires", "vehicleDocs"]
         && request.resource.data.data is string && request.resource.data.data.size() <= 400000
         && request.resource.data.thumb is string && request.resource.data.thumb.size() <= 60000
         && request.resource.data.createdBy == request.auth.token.email
@@ -513,6 +513,49 @@ service cloud.firestore {
         && request.resource.data.machine is string
         && request.resource.data.product in ["Diesel", "Huile moteur", "Huile hydraulique", "Liquide de refroidissement", "Graisse"]
         && request.resource.data.quantity is number && request.resource.data.quantity > 0
+        && request.resource.data.createdBy == resource.data.createdBy
+        && request.resource.data.createdAt == resource.data.createdAt;
+      allow delete: if isAdmin();
+    }
+    // V2.7.0 : tanks de carburant (cuves) et mouvements de stock (réceptions / ajustements de jauge).
+    match /fuelTanks/{id} {
+      allow read: if isStaff();
+      allow create, update: if isManager()
+        && request.resource.data.name is string && request.resource.data.name.size() > 0
+        && request.resource.data.name.size() <= 80
+        && request.resource.data.capacity is number && request.resource.data.capacity > 0
+        && request.resource.data.status in ["Actif", "Inactif"];
+      allow delete: if isAdmin();
+    }
+    match /fuelReceipts/{id} {
+      allow read: if isStaff();
+      allow create: if isStaff()
+        && request.resource.data.tank is string && request.resource.data.tank.size() > 0
+        && request.resource.data.type in ["Réception (livraison)", "Ajustement jauge (+)", "Ajustement jauge (-)"]
+        && (request.resource.data.type == "Réception (livraison)" || isManager())
+        && request.resource.data.quantity is number && request.resource.data.quantity > 0
+        && request.resource.data.date is string
+        && request.resource.data.createdBy == request.auth.token.email
+        && request.resource.data.createdAt == request.time;
+      allow update: if isManager()
+        && request.resource.data.tank is string && request.resource.data.tank.size() > 0
+        && request.resource.data.type in ["Réception (livraison)", "Ajustement jauge (+)", "Ajustement jauge (-)"]
+        && request.resource.data.quantity is number && request.resource.data.quantity > 0
+        && request.resource.data.createdBy == resource.data.createdBy
+        && request.resource.data.createdAt == resource.data.createdAt;
+      allow delete: if isAdmin();
+    }
+    // V2.7.2 : documents des véhicules (assurance, carte grise, visite technique…) — lecture par tout le personnel, écriture par les responsables.
+    match /vehicleDocs/{id} {
+      allow read: if isStaff();
+      allow create: if isManager()
+        && request.resource.data.machine is string && request.resource.data.machine.size() > 0
+        && request.resource.data.docType in ["Assurance", "Carte grise", "Visite technique", "Vignette / taxe", "Permis / autorisation d'exploiter", "Contrôle réglementaire", "Contrat de location", "Autre"]
+        && request.resource.data.createdBy == request.auth.token.email
+        && request.resource.data.createdAt == request.time;
+      allow update: if isManager()
+        && request.resource.data.machine is string && request.resource.data.machine.size() > 0
+        && request.resource.data.docType in ["Assurance", "Carte grise", "Visite technique", "Vignette / taxe", "Permis / autorisation d'exploiter", "Contrôle réglementaire", "Contrat de location", "Autre"]
         && request.resource.data.createdBy == resource.data.createdBy
         && request.resource.data.createdAt == resource.data.createdAt;
       allow delete: if isAdmin();

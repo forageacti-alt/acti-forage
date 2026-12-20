@@ -620,3 +620,29 @@ body.ph-lock{overflow:hidden}
 .ph-bar button{border-radius:22px;width:auto;min-width:52px;padding:0 14px;font-size:18px}
 .ph-msg{position:absolute;bottom:80px;left:50%;transform:translateX(-50%);background:#061f46e6;padding:8px 14px;border-radius:10px;font-size:13px;max-width:90vw;text-align:center}
 .insp-gal img,.tk-full img{cursor:zoom-in}
+
+.af-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+.af-collapsible.collapsed .advanced-filter-grid{display:none}
+.advanced-filter-panel.af-collapsible.collapsed{padding-top:9px;padding-bottom:9px}
+.advanced-filter-panel.af-collapsible.collapsed .advanced-filter-title{margin-bottom:0}
+@media print{.af-toggle{display:none!important}}
+
+/* V2.7.0 : tanks de carburant */
+.tank-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px;margin-top:8px}
+.tank-card{border:1px solid #d8e4f0;border-radius:10px;padding:11px 12px;background:#fff;display:grid;gap:6px}
+.tank-card.warn{border-color:#f0b35a;background:#fffaf1}.tank-card.bad{border-color:#e08a8a;background:#fff5f5}
+.tank-top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.tank-bar{height:10px;border-radius:6px;background:#e6edf5;overflow:hidden}
+.tank-bar i{display:block;height:100%;background:#2f8f5b;border-radius:6px}
+.tank-card.warn .tank-bar i{background:#f28c28}.tank-card.bad .tank-bar i{background:#c0392b}
+.tank-nums{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap}
+
+/* V2.7.1 : types de maintenance */
+.mt-chips{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 12px}
+.mt-chip{display:grid;gap:2px;text-align:left;border:1px solid #c7d5e4;border-radius:10px;background:#fff;padding:8px 12px;cursor:pointer;font:inherit;color:#163453;min-width:128px}
+.mt-chip small{font-size:11px;color:#5b7189}
+.mt-chip.on{background:#102b4e;border-color:#102b4e;color:#fff}.mt-chip.on small{color:#d6e2f0}
+
+/* V2.7.2 : documents véhicules */
+.vd-line{margin:6px 0 0;font-size:13px;padding:7px 10px;border-radius:8px;background:#f5f8fc}
+.vd-line.bad{background:#fff5f5;color:#8a1f1f}.vd-line.warn{background:#fffaf1;color:#7a4a05}

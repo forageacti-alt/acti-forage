@@ -1,3 +1,16 @@
+// Panneaux de filtres repliables : l'état (affiché / masqué) est conservé même quand la page se redessine.
+const afState=(()=>{try{return JSON.parse(localStorage.getItem("acti-filter-collapsed")||"{}");}catch(e){return {};}})();
+const afCls=key=>afState[key]?" collapsed":"";
+const afBtn=key=>`<button type="button" class="mini af-toggle" data-af-toggle="${key}" aria-expanded="${afState[key]?"false":"true"}">${afState[key]?"▾ Afficher les filtres":"▴ Masquer les filtres"}</button>`;
+document.addEventListener("click",e=>{
+  const b=e.target.closest("[data-af-toggle]");if(!b)return;
+  const key=b.dataset.afToggle,panel=b.closest(".af-collapsible");if(!panel)return;
+  const hide=!panel.classList.contains("collapsed");
+  panel.classList.toggle("collapsed",hide);afState[key]=hide;
+  b.setAttribute("aria-expanded",hide?"false":"true");
+  b.textContent=hide?"▾ Afficher les filtres":"▴ Masquer les filtres";
+  try{localStorage.setItem("acti-filter-collapsed",JSON.stringify(afState));}catch(err){}
+});
 // ===== Utilitaires communs V2.3.1 (chargés en premier) =====
 const APP_VERSION="2.4.1";
 function localISODate(d){d=d||new Date();return new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,10);}
@@ -18,8 +31,8 @@ function queuedMessage(){return navigator.onLine?"Saisie en attente de confirmat
 const ROLES={admin:"Administrateur",manager:"Responsable maintenance",technician:"Technicien"};
 const ROLE_PAGES={
   admin:null, // toutes les pages
-  manager:["dashboard","equipment","maintenance","workorders","breakdowns","tickets","inspections","parts","fuel","tires","technicians","operators","shift","operations","haulage","billing","pilotage","reports","audit"],
-  technician:["dashboard","equipment","maintenance","workorders","breakdowns","tickets","inspections","parts","fuel","tires","shift","operations","haulage","pilotage"]
+  manager:["dashboard","equipment","vehicledocs","maintenance","workorders","breakdowns","tickets","inspections","parts","fuel","fueltanks","fuelreceipts","tires","technicians","operators","shift","operations","haulage","billing","pilotage","reports","audit"],
+  technician:["dashboard","equipment","vehicledocs","maintenance","workorders","breakdowns","tickets","inspections","parts","fuel","fuelreceipts","tires","shift","operations","haulage","pilotage"]
 };
 const EQ_TYPES=["CAMION CATERPILLAR 777","CAMION BENNE (AUTRE MARQUE)","PELLE HYDRAULIQUE","FOREUSE","BULLDOZER","CHARGEUSE","COMPRESSEUR","VÉHICULE LÉGER","GROUPE ÉLECTROGÈNE","NIVELEUSE","AUTRE"];
 const EQ_STATES=["Opérationnelle","En maintenance","En panne"];
@@ -65,7 +78,7 @@ function renderEquipment(){
     :rows||`<tr><td class="empty" colspan="${cols.length}">Aucune machine enregistrée.${w?" Cliquez sur « + Ajouter » pour créer la première.":""}</td></tr>`;
   const sites=[...new Set(parc.map(e=>e.site).filter(Boolean))].sort(),types=[...new Set(parc.map(e=>e.designation).filter(Boolean))].sort();
   content.innerHTML=`<div class="panel-head"><div><h2>Parc machines</h2><small>Registre des équipements du parc ACTI-FORAGE (${parc.length} machine${parc.length>1?"s":""}).</small></div></div>
-  <section class="panel advanced-filter-panel"><div class="advanced-filter-title"><b>⌕ Filtres avancés du parc</b><button class="mini" type="button" id="eq-filter-reset">Réinitialiser</button></div><div class="advanced-filter-grid">
+  <section class="panel advanced-filter-panel af-collapsible${afCls("parc")}"><div class="advanced-filter-title"><b>⌕ Filtres avancés du parc</b><span class="af-actions">${afBtn("parc")}<button class="mini" type="button" id="eq-filter-reset">Réinitialiser</button></span></div><div class="advanced-filter-grid">
   <label>Recherche globale<input class="search" id="search" placeholder="Code, marque, modèle, série…"></label>
   <label>Type d'engin<select id="eq-type"><option value="">Tous les types</option>${types.map(v=>`<option>${esc(v)}</option>`).join("")}</select></label>
   <label>État<select id="eq-state"><option value="">Tous les états</option>${EQ_STATES.map(v=>`<option>${esc(v)}</option>`).join("")}</select></label>

@@ -46,7 +46,7 @@ function renderHaulage(){
  <label>Déchargement (min)<input name="dumpMin" type="number" min="0" max="600" step=".1" value="0" required></label><label>Retour à vide (min)<input name="emptyReturnMin" type="number" min="0" max="600" step=".1" value="0" required></label>
  <label class="wide">Observations<textarea name="notes" rows="2" maxlength="1000" placeholder="Piste, attente, incident, état du terrain…"></textarea></label><div class="wide"><button class="action" type="submit">Enregistrer le voyage</button></div></form>`:'<p class="empty">Accès en lecture seule.</p>'}</section>
  <section class="panel"><h3>Rendement par camion</h3><div class="table-wrap"><table><thead><tr><th>Camion</th><th>Voyages</th><th>Tonnage</th><th>Cycle moyen</th><th>Rendement</th></tr></thead><tbody>${truckRows}</tbody></table></div></section>
- <section class="panel"><div class="advanced-filter-title"><h3>Historique des cycles</h3><button class="mini" id="haul-reset" type="button">Réinitialiser</button></div>
+ <section class="panel af-collapsible${afCls("haul")}"><div class="advanced-filter-title"><h3>Historique des cycles</h3><span class="af-actions">${afBtn("haul")}<button class="mini" id="haul-reset" type="button">Réinitialiser</button></span></div>
  <div class="advanced-filter-grid">
  <label>Recherche<input id="haul-search" placeholder="Conducteur, camion, destination…"></label>
  <label>Du<input id="haul-from" type="date"></label><label>Au<input id="haul-to" type="date"></label>
