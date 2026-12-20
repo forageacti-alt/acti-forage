@@ -456,3 +456,51 @@ footer{height:42px;background:#061f46;color:#fff;display:flex;align-items:center
   .login-card,.login-copyright{width:min(560px,100%);max-width:560px;margin:0}
   .login-copyright{text-align:center}
 }
+
+/* V2.3.4 – Impression des fiches (OT, pannes…) et des listes */
+#print-sheet{display:none}
+@media print{
+  @page{size:A4;margin:14mm}
+  body.printing-sheet>*:not(#print-sheet){display:none!important}
+  body.printing-sheet #print-sheet{display:block!important;color:#000;font:13px/1.45 Arial,sans-serif}
+  #print-sheet header{display:flex;align-items:center;gap:14px;border-bottom:3px solid #082b58;padding-bottom:10px;margin-bottom:16px}
+  #print-sheet header img{height:56px;width:auto}
+  #print-sheet header b{display:block;font-size:20px;color:#082b58}
+  #print-sheet h1{font-size:20px;margin:0 0 14px}
+  #print-sheet .sheet-table{width:100%;border-collapse:collapse}
+  #print-sheet .sheet-table th,#print-sheet .sheet-table td{border:1px solid #999;padding:7px 10px;text-align:left;vertical-align:top}
+  #print-sheet .sheet-table th{width:32%;background:#eef2f7}
+  #print-sheet .sheet-table tr.wide td{min-height:60px}
+  #print-sheet .sheet-meta{margin:12px 0 28px;font-size:11px;color:#444}
+  #print-sheet .sheet-sign{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+  #print-sheet .sheet-sign div{border:1px solid #999;padding:8px;min-height:90px;font-size:12px}
+  body.printing-list .advanced-filter-panel,body.printing-list .no-print,body.printing-list .row-actions{display:none!important}
+  body.printing-list .table-wrap{overflow:visible!important}
+  body.printing-list table{width:100%}
+}
+
+/* V2.3.5 – « Imprimer la page » */
+@media print{
+  body.printing-page .row-actions,body.printing-page .no-print,body.printing-page button,body.printing-page select.mini,
+  body.printing-page .advanced-filter-panel,body.printing-page .toolbar{display:none!important}
+  body.printing-page .table-wrap{overflow:visible!important}
+  body.printing-page .kpis{break-inside:avoid}
+}
+
+/* V2.3.6 – Bon de travail / d'intervention (format C) */
+@media print{
+  #print-sheet .bx{border:1px solid #999;padding:6px 9px;margin-bottom:8px}
+  #print-sheet .bx.tall{min-height:48px}
+  #print-sheet .k{color:#555;font-size:11px}
+  #print-sheet .bon-title{display:flex;justify-content:space-between;align-items:baseline;border-bottom:2px solid #082b58;padding-bottom:6px;margin-bottom:10px;font-size:16px}
+  #print-sheet .bon-title b{color:#082b58}#print-sheet .bon-title span{font-size:12px;color:#444}
+  #print-sheet .bon-grid{display:grid;grid-template-columns:repeat(2,1fr);column-gap:8px}
+  #print-sheet .bon-grid.three{grid-template-columns:repeat(3,1fr)}
+  #print-sheet .line{border-bottom:1px solid #bbb;height:26px;display:flex;align-items:flex-end;padding-bottom:3px}
+  #print-sheet .cb{display:inline-block;width:12px;height:12px;border:1.5px solid #333}
+  #print-sheet .parts{width:100%;border-collapse:collapse;margin-bottom:8px}
+  #print-sheet .parts th{background:#eef2f7;text-align:left}
+  #print-sheet .parts th,#print-sheet .parts td{border:1px solid #999;padding:6px 9px}
+  #print-sheet .parts td{height:24px}
+  #print-sheet .sheet-sign.two{grid-template-columns:repeat(2,1fr)}
+}

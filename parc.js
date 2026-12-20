@@ -1,5 +1,5 @@
 // ===== Utilitaires communs V2.3.1 (chargés en premier) =====
-const APP_VERSION="2.3.3";
+const APP_VERSION="2.3.6";
 function localISODate(d){d=d||new Date();return new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,10);}
 function sinceISO(days){const d=new Date();d.setDate(d.getDate()-days);return localISODate(d);}
 // Cellule CSV : neutralise les formules (=, +, -, @) pour éviter l'injection dans Excel/Sheets.

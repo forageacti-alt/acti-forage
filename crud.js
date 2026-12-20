@@ -93,8 +93,8 @@ function renderCrud(k){
   const fl=c.filters||{};
   const list=crudFiltered(k);
   const cell=(i,col)=>{const raw=i[col[0]],v=col[3]?col[3](raw):raw;return col[2]?`<td><span class="tag ${TAGS[raw]??""}">${esc(v)}</span></td>`:`<td>${col[0]==="ref"?"<b>"+esc(v)+"</b>":esc(v)}</td>`;};
-  const showAct=canE||canD,ncols=c.cols.length+(showAct?1:0);
-  const rows=list.map(i=>`<tr>${c.cols.map(col=>cell(i,col)).join("")}${showAct?`<td class="row-actions">${canE?`<button type="button" class="mini" data-crud-edit="${k}" data-id="${esc(i.id)}">Modifier</button>`:""}${canD?`<button type="button" class="mini danger" data-crud-del="${k}" data-id="${esc(i.id)}">Supprimer</button>`:""}</td>`:""}</tr>`).join("");
+  const showAct=true,ncols=c.cols.length+(showAct?1:0);
+  const rows=list.map(i=>`<tr>${c.cols.map(col=>cell(i,col)).join("")}${showAct?`<td class="row-actions"><button type="button" class="mini" data-crud-print="${k}" data-id="${esc(i.id)}" title="Imprimer la fiche">Imprimer</button>${canE?`<button type="button" class="mini" data-crud-edit="${k}" data-id="${esc(i.id)}">Modifier</button>`:""}${canD?`<button type="button" class="mini danger" data-crud-del="${k}" data-id="${esc(i.id)}">Supprimer</button>`:""}</td>`:""}</tr>`).join("");
   const body=st.error?`<tr><td class="empty" colspan="${ncols}">${esc(st.error)}</td></tr>`:rows||`<tr><td class="empty" colspan="${ncols}">Aucun enregistrement${st.filter?" pour ce statut":""}.${canC&&!st.filter?" Cliquez sur « + Ajouter ».":""}</td></tr>`;
   const machineOpts=[...new Set(st.items.map(i=>i.machine).filter(Boolean))].sort();
   const priorityOpts=["Basse","Moyenne","Haute","Critique"];
@@ -107,8 +107,8 @@ function renderCrud(k){
   ${fl.machine?`<label>Machine<select id="crud-machine"><option value="">Toutes les machines</option>${machineOpts.map(v=>`<option${v===st.machine?" selected":""}>${esc(v)}</option>`).join("")}</select></label>`:""}
   <label>Du<input type="date" id="crud-from" value="${esc(st.dateFrom)}"></label><label>Au<input type="date" id="crud-to" value="${esc(st.dateTo)}"></label>
   </div></section>
-  <div class="toolbar">${canC?`<button class="action" type="button" data-crud-add="${k}">+ Ajouter</button>`:""}<button class="action" type="button" data-crud-export="${k}">Exporter (CSV)</button></div>
-  <div class="table-wrap"><table id="table"><thead><tr>${c.cols.map(x=>`<th>${x[1]}</th>`).join("")}${showAct?"<th>Actions</th>":""}</tr></thead><tbody>${body}</tbody></table></div>`;
+  <div class="toolbar">${canC?`<button class="action" type="button" data-crud-add="${k}">+ Ajouter</button>`:""}<button class="action" type="button" data-crud-export="${k}">Exporter (CSV)</button><button class="action" type="button" data-crud-print-list="${k}">Imprimer la liste</button></div>
+  <div class="table-wrap"><table id="table"><thead><tr>${c.cols.map(x=>`<th>${x[1]}</th>`).join("")}<th class="no-print">Actions</th></tr></thead><tbody>${body}</tbody></table></div>`;
   const bind=(id,key)=>document.getElementById(id)?.addEventListener("change",e=>{st[key]=e.target.value;render(k);});
   document.getElementById("search").addEventListener("input",e=>{st.search=e.target.value;render(k);const el=document.getElementById("search");el.focus();el.setSelectionRange(el.value.length,el.value.length);});
   bind("crud-filter","filter");bind("crud-priority","priority");bind("crud-machine","machine");bind("crud-from","dateFrom");bind("crud-to","dateTo");
@@ -193,4 +193,67 @@ document.addEventListener("click",ev=>{
   else if(b=ev.target.closest("[data-crud-edit]")){if(crudCan(b.dataset.crudEdit,"edit"))openCrudForm(b.dataset.crudEdit,b.dataset.id);}
   else if(b=ev.target.closest("[data-crud-del]")){if(crudCan(b.dataset.crudDel,"del"))deleteCrud(b.dataset.crudDel,b.dataset.id);}
   else if(b=ev.target.closest("[data-crud-export]"))exportCrud(b.dataset.crudExport);
+  else if(b=ev.target.closest("[data-crud-print-list]"))printCrudList(b.dataset.crudPrintList);
+  else if(b=ev.target.closest("[data-crud-print]"))printCrudSheet(b.dataset.crudPrint,b.dataset.id);
 });
+
+
+// V2.3.4 : impression. « Imprimer » (par ligne) produit une fiche A4 ; « Imprimer la liste » imprime le tableau filtré.
+function crudPrint(cls,prepare){
+  document.body.classList.add(cls);
+  const done=()=>{document.body.classList.remove(cls);document.getElementById("print-sheet")?.remove();window.removeEventListener("afterprint",done);};
+  window.addEventListener("afterprint",done);
+  const go=()=>{try{window.print();}catch(e){done();}};
+  prepare?prepare().then(go,go):go();
+}
+function printCrudList(k){
+  if(!crudFiltered(k).length){notify("Rien à imprimer avec les filtres actuels.");return;}
+  crudPrint("printing-list");
+}
+function printCrudSheet(k,id){
+  const c=CRUD[k],it=crudState[k].items.find(x=>x.id===id);if(!it)return;
+  const val=(f)=>{const v=it[f.k];if(v===undefined||v===null||v==="")return"—";return f.t==="date"?fmtDate(v):String(v);};
+  const rows=c.fields.map(f=>`<tr class="${f.wide?"wide":""}"><th>${esc(f.l.replace(" *",""))}</th><td>${esc(val(f)).replace(/\n/g,"<br>")}</td></tr>`).join("");
+  const created=it.createdAt?.toDate?it.createdAt.toDate().toLocaleString("fr-FR"):"";
+  const sheet=document.createElement("div");sheet.id="print-sheet";
+  sheet.innerHTML=`<header><img src="logo-acti-forage.png" alt=""><div><b>ACTI-FORAGE SARL</b><span>GMAO PRO · Siguiri, Guinée</span></div></header>
+  <h1>${esc(c.title)} — ${esc(it.ref||"")}</h1>
+  <table class="sheet-table"><tbody>${rows}</tbody></table>
+  <p class="sheet-meta">${it.createdBy?"Créé par "+esc(it.createdBy):""}${created?" le "+esc(created):""} · Imprimé le ${esc(new Date().toLocaleString("fr-FR"))}</p>
+  <div class="sheet-sign"><div>Établi par<br><br><br></div><div>Technicien / Exécutant<br><br><br></div><div>Responsable / Validation<br><br><br></div></div>`;
+  if(k==="workorders"||k==="breakdowns"){
+    const wo=k==="workorders",g=n=>esc(val(c.fields.find(f=>f.k===n)||{k:n}));
+    const box=(l,v,x="")=>`<div class="bx ${x}"><span class="k">${l}</span><br>${v}</div>`;
+    const info=wo?[["Type",g("type")],["Responsable",g("responsable")],["Échéance",g("dateEcheance")],["Statut",g("statut")]]
+      :[["Date de déclaration",g("dateDeclaration")],["Statut",g("statut")],["Compteur à la panne (h)",g("meterAtFailure")],["Immobilisation (h)",g("downtimeHours")]];
+    const lines=n=>Array.from({length:n},()=>`<div class="line"><span class="cb"></span></div>`).join("");
+    sheet.innerHTML=`<header><img src="logo-acti-forage.png" alt=""><div><b>ACTI-FORAGE SARL</b><span>GMAO PRO · Siguiri, Guinée</span></div></header>
+    <div class="bon-title"><b>${wo?"BON DE TRAVAIL":"BON D'INTERVENTION"} · ${esc(it.ref||"")}</b><span>${esc(it.machine||"")} · Priorité ${g("priorite")}</span></div>
+    ${box(wo?"Travail à réaliser":"Incident",esc(wo?it.travail||"—":it.incident||"—"))}
+    <div class="bon-grid">${info.map(x=>box(x[0],x[1])).join("")}</div>
+    ${wo?"":box("Diagnostic / cause",g("diagnostic").replace(/\n/g,"<br>"),"tall")}
+    ${box("Notes",g("notes").replace(/\n/g,"<br>"),"tall")}
+    <div class="bx"><span class="k">Tâches réalisées</span>${lines(5)}</div>
+    <table class="parts"><thead><tr><th>Pièce utilisée</th><th style="width:16%">Qté</th><th style="width:26%">Réf. stock</th></tr></thead><tbody>${"<tr><td></td><td></td><td></td></tr>".repeat(4)}</tbody></table>
+    <div class="bon-grid three"><div class="bx">Début : ____ h ____</div><div class="bx">Fin : ____ h ____</div><div class="bx">Durée : ______ h</div></div>
+    <p class="sheet-meta">${it.createdBy?"Créé par "+esc(it.createdBy):""}${created?" le "+esc(created):""} · Imprimé le ${esc(new Date().toLocaleString("fr-FR"))}</p>
+    <div class="sheet-sign two"><div>Technicien / Exécutant<br><br><br></div><div>Responsable / Validation<br><br><br></div></div>`;
+  }
+  document.body.appendChild(sheet);
+  const img=sheet.querySelector("img");
+  crudPrint("printing-sheet",()=>img&&img.decode?img.decode().catch(()=>{}):Promise.resolve());
+}
+
+// V2.3.5 : bouton « Imprimer la page » ajouté automatiquement aux pages sans impression propre
+// (plans préventifs, pièces et coûts, opérations, cycles camions, pilotage, journal d'audit, parc…).
+(function(){
+  const host=document.getElementById("content");if(!host)return;
+  const addBtn=()=>{
+    if(host.querySelector("[data-crud-print-list],#reports-print,[data-print-page]"))return;
+    const head=host.querySelector(".panel-head");if(!head)return;
+    const b=document.createElement("button");b.type="button";b.className="action ghost";b.dataset.printPage="1";b.textContent="Imprimer la page";
+    head.appendChild(b);
+  };
+  new MutationObserver(addBtn).observe(host,{childList:true});
+  document.addEventListener("click",ev=>{if(ev.target.closest("[data-print-page]"))crudPrint("printing-page");});
+})();
