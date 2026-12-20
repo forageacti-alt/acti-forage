@@ -1,14 +1,30 @@
+// ===== Utilitaires communs V2.3.1 (chargés en premier) =====
+const APP_VERSION="2.3.3";
+function localISODate(d){d=d||new Date();return new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,10);}
+function sinceISO(days){const d=new Date();d.setDate(d.getDate()-days);return localISODate(d);}
+// Cellule CSV : neutralise les formules (=, +, -, @) pour éviter l'injection dans Excel/Sheets.
+function csvQ(v){if(typeof v==="number"&&Number.isFinite(v))return '"'+String(v)+'"';let s=String(v==null?"":v);if(/^[=+\-@\t\r]/.test(s)&&!/^-?\d+([.,]\d+)?$/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"';}
+// Écriture « append-only » tolérante au hors-ligne : renvoie "ok" (confirmée par le serveur) ou "queued" (en file d'attente locale).
+async function saveOrQueue(promise,ms){
+  const r=await Promise.race([promise.then(()=>"ok"),new Promise(res=>setTimeout(()=>res("queued"),ms||4000))]);
+  if(r==="queued")promise.catch(err=>notify("Une saisie en attente a été refusée par le serveur : "+(err.code||err.message)));
+  return r;
+}
+function voidStyle(x){return x.voided?' style="opacity:.55;text-decoration:line-through"':'';}
+function voidInfo(x){return x.voided?'<br><small>ANNULÉ : '+esc(x.voidReason||"")+'</small>':'';}
+function voidBtn(col,x,label){return (x.voided||!(currentRole==="admin"||currentRole==="manager"))?"":'<button type="button" class="mini danger" data-void="'+col+'" data-id="'+esc(x.id)+'" data-label="'+esc(label||x.id)+'">Annuler</button>';}
+function queuedMessage(){return navigator.onLine?"Saisie en attente de confirmation du serveur.":"Enregistré hors-ligne : envoi automatique au retour du réseau.";}
 // Module Parc machines : lecture/écriture Cloud Firestore (collection "equipment") + rôles.
 const ROLES={admin:"Administrateur",manager:"Responsable maintenance",technician:"Technicien"};
 const ROLE_PAGES={
   admin:null, // toutes les pages
   manager:["dashboard","equipment","maintenance","workorders","breakdowns","parts","fuel","tires","technicians","operators","shift","operations","haulage","pilotage","reports","audit"],
-  technician:["dashboard","equipment","maintenance","workorders","breakdowns","parts","fuel","tires","shift","operations","haulage","pilotage","audit"]
+  technician:["dashboard","equipment","maintenance","workorders","breakdowns","parts","fuel","tires","shift","operations","haulage","pilotage"]
 };
-const EQ_TYPES=["CAMION CATERPILLAR 777","PELLE HYDRAULIQUE","FOREUSE","BULLDOZER","CHARGEUSE","COMPRESSEUR","VÉHICULE LÉGER","GROUPE ÉLECTROGÈNE","NIVELEUSE","AUTRE"];
+const EQ_TYPES=["CAMION CATERPILLAR 777","CAMION BENNE (AUTRE MARQUE)","PELLE HYDRAULIQUE","FOREUSE","BULLDOZER","CHARGEUSE","COMPRESSEUR","VÉHICULE LÉGER","GROUPE ÉLECTROGÈNE","NIVELEUSE","AUTRE"];
 const EQ_STATES=["Opérationnelle","En maintenance","En panne"];
 const EQ_TAG={"Opérationnelle":"good","En maintenance":"warn","En panne":"bad"};
-const EQ_IMG={FOREUSE:"machine-drill.jpg","PELLE HYDRAULIQUE":"machine-excavator.jpg",BULLDOZER:"machine-dozer.jpg",COMPRESSEUR:"machine-compressor.jpg","CAMION CATERPILLAR 777":"machine-dozer.jpg",CHARGEUSE:"machine-excavator.jpg",NIVELEUSE:"machine-dozer.jpg","GROUPE ÉLECTROGÈNE":"machine-compressor.jpg","VÉHICULE LÉGER":"machine-dozer.jpg"};
+const EQ_IMG={FOREUSE:"machine-drill.jpg","PELLE HYDRAULIQUE":"machine-excavator.jpg",BULLDOZER:"machine-dozer.jpg",COMPRESSEUR:"machine-compressor.jpg","CAMION CATERPILLAR 777":"machine-dozer.jpg","CAMION BENNE (AUTRE MARQUE)":"machine-dozer.jpg",CHARGEUSE:"machine-excavator.jpg",NIVELEUSE:"machine-dozer.jpg","GROUPE ÉLECTROGÈNE":"machine-compressor.jpg","VÉHICULE LÉGER":"machine-dozer.jpg"};
 let currentRole=null,parc=[],parcUnsub=null,parcError="",currentPage="dashboard";
 
 function canPage(page){const p=ROLE_PAGES[currentRole];return p===null||(p&&p.includes(page));}
@@ -32,8 +48,8 @@ function refreshParcViews(){if(currentPage==="dashboard"||currentPage==="equipme
 
 function parcStats(){
   const t=parc.length,ok=parc.filter(e=>e.etat==="Opérationnelle").length,mt=parc.filter(e=>e.etat==="En maintenance").length,pn=parc.filter(e=>e.etat==="En panne").length;
-  const cat={Foreuses:0,Pelles:0,Dozers:0,Autres:0};
-  parc.forEach(e=>{if(e.designation.includes("FOREUSE"))cat.Foreuses++;else if(e.designation.includes("PELLE"))cat.Pelles++;else if(e.designation.includes("DOZER")||e.designation.includes("BULLDOZER"))cat.Dozers++;else cat.Autres++;});
+  const cat={Foreuses:0,Pelles:0,Camions:0,Dozers:0,Autres:0};
+  parc.forEach(e=>{if(e.designation.includes("FOREUSE"))cat.Foreuses++;else if(e.designation.includes("PELLE"))cat.Pelles++;else if(e.designation.includes("CAMION"))cat.Camions++;else if(e.designation.includes("DOZER")||e.designation.includes("BULLDOZER"))cat.Dozers++;else cat.Autres++;});
   return {t,ok,mt,pn,cat};
 }
 function donutGradient(parts,total){
@@ -63,10 +79,10 @@ function renderEquipment(){
 function exportParc(){
   if(!parc.length){notify("Aucune machine à exporter.");return;}
   const cols=[["code","Code"],["designation","Type"],["categorie","Catégorie"],["marque","Marque"],["modele","Modèle"],["serie","N° de série"],["site","Site"],["compteur","Compteur (h)"],["etat","État"],["notes","Notes"]];
-  const q=v=>'"'+String(v??"").replace(/"/g,'""')+'"';
+  const q=v=>csvQ(v);
   const csv="\ufeff"+[cols.map(c=>q(c[1])).join(";")].concat(parc.map(e=>cols.map(c=>q(e[c[0]])).join(";"))).join("\r\n");
   const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"}));
-  a.download="parc-machines-"+new Date().toISOString().slice(0,10)+".csv";document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+  a.download="parc-machines-"+localISODate()+".csv";document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
 }
 
 function openEquipmentForm(id){
@@ -99,6 +115,7 @@ function openEquipmentForm(id){
       compteur:d.compteur===""||d.compteur==null?null:Number(d.compteur),
       updatedAt:firebase.firestore.FieldValue.serverTimestamp(),updatedBy:(window.ACTI_FIREBASE.auth.currentUser||{}).email||""};
     if(doc.compteur!==null&&(!isFinite(doc.compteur)||doc.compteur<0)){err.textContent="Compteur invalide.";return;}
+    if(e&&doc.compteur!==null&&e.compteur!=null&&doc.compteur<Number(e.compteur)&&currentRole!=="admin"){err.textContent="Le compteur ne peut pas diminuer (relevé précédent : "+e.compteur+"). Seul un administrateur peut corriger une erreur.";return;}
     const btn=form.querySelector('[type="submit"]');btn.disabled=true;err.textContent="";
     try{
       const ref=window.ACTI_FIREBASE.db.collection("equipment").doc(e?e.id:d.code);

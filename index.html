@@ -27,7 +27,7 @@
     <div class="login-shortcuts"><div><b>⚙</b><span>Parc<br>Machines</span></div><div><b>🔧</b><span>Maintenance</span></div><div><b>▤</b><span>Ordres de<br>travail</span></div><div><b>▥</b><span>Rapports</span></div></div>
     <div class="login-corner"></div>
   </div>
-  <p class="login-copyright">© 2026 ACTI-FORAGE SARL – GMAO PRO V2.2.0<br>Tous droits réservés.</p>
+  <p class="login-copyright">© 2026 ACTI-FORAGE SARL – GMAO PRO <span id="app-version">V2.3.3</span><br>Tous droits réservés.</p>
 </section>
 <div class="app" id="application" hidden>
 <aside class="sidebar" id="sidebar">
@@ -57,7 +57,7 @@
 <header class="topbar">
  <button class="hamburger" id="hamburger" type="button" aria-label="Menu">☰</button>
  <div class="top-brand"><h1>ACTI-FORAGE SARL</h1><p>Système de Gestion de Maintenance des Équipements (GMAO)</p></div>
- <div class="top-actions"><button type="button" class="install-app-top" id="install-app-top">⬇ Installer</button><span class="status"><i></i>En ligne</span><span class="date">▣ <b id="date"></b></span><button class="bell" id="notifications" type="button">♧<em>3</em></button><button class="profile" type="button" title="Se déconnecter">◉ <span><b>Admin</b><small>Administrateur⌄</small></span></button></div>
+ <div class="top-actions"><button type="button" class="install-app-top" id="install-app-top">⬇ Installer</button><span class="status"><i></i>Firebase…</span><span class="date">▣ <b id="date"></b></span><button class="bell" id="notifications" type="button" aria-label="Alertes">♧<em id="notif-count" hidden>0</em></button><button class="profile" type="button" title="Se déconnecter">◉ <span><b>Admin</b><small>Administrateur⌄</small></span></button></div>
 </header>
 <section class="hero">
  <div class="hero-title"><strong>ACTI-FORAGE</strong><b>Performance · Fiabilité · Sécurité</b></div>
@@ -69,12 +69,10 @@
 </main>
 </div>
 <div id="toast" class="toast" role="status"></div>
-<!-- Firebase Web SDK (compat) : Auth, Firestore, Storage et Analytics -->
-<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-storage-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-analytics-compat.js"></script>
+<!-- Firebase Web SDK 10.14.1 (compat) hébergé localement : fonctionne hors-ligne et sans dépendance CDN -->
+<script src="firebase-app-compat.js"></script>
+<script src="firebase-auth-compat.js"></script>
+<script src="firebase-firestore-compat.js"></script>
 <script src="firebase-config.js"></script>
 <script src="firebase-init.js"></script>
 <script src="parc.js"></script>

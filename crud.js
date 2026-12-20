@@ -1,12 +1,12 @@
 // Modules Pannes et Ordres de travail : Cloud Firestore, numérotation automatique, droits par rôle.
 const TAGS={"Résolue":"good","Terminé":"good","Basse":"good","En cours":"warn","Moyenne":"warn","Haute":"bad","Critique":"bad","Annulé":"","Déclarée":"bad","À diagnostiquer":"warn","Planifié":""};
-const today=()=>new Date().toISOString().slice(0,10);
+const today=()=>localISODate();
 const fmtDate=v=>v&&/^\d{4}-\d{2}-\d{2}$/.test(v)?v.split("-").reverse().join("/"):(v||"—");
 const parcCodes=()=>parc.map(e=>e.code);
 const CRUD={
  breakdowns:{
   collection:"breakdowns",counter:"breakdowns",prefix:"PAN",title:"Pannes",sub:"Déclarations, diagnostics et résolution des incidents.",noun:"panne",
-  statusField:"statut",statuses:["Déclarée","À diagnostiquer","En cours","Résolue"],
+  statusField:"statut",statuses:["Déclarée","À diagnostiquer","En cours","Résolue"],filters:{priority:true,machine:true},
   create:["admin","manager","technician"],edit:["admin","manager","technician"],del:["admin"],
   fields:[
    {k:"machine",l:"Machine *",t:"select",opts:parcCodes,req:true},
@@ -22,7 +22,7 @@ const CRUD={
  },
  workorders:{
   collection:"workorders",counter:"workorders",prefix:"OT",title:"Ordres de travail",sub:"Création et suivi des travaux de maintenance.",noun:"ordre de travail",
-  statusField:"statut",statuses:["Planifié","En cours","Terminé","Annulé"],
+  statusField:"statut",statuses:["Planifié","En cours","Terminé","Annulé"],filters:{priority:true,machine:true},
   create:["admin","manager"],edit:["admin","manager","technician"],del:["admin"],
   techFields:["statut","notes"], // un technicien ne modifie que ces champs
   fields:[
@@ -37,12 +37,12 @@ const CRUD={
   cols:[["ref","Référence"],["machine","Machine"],["travail","Travail"],["responsable","Responsable"],["dateEcheance","Échéance",0,fmtDate],["priorite","Priorité",1],["statut","Statut",1]]
  },
  fuel:{
-  collection:"fuelLogs",counter:"fuelLogs",prefix:"CARB",title:"Carburant & lubrifiants",sub:"Ravitaillements, consommation et suivi par équipement.",noun:"ravitaillement",statusField:"product",statuses:["Diesel","Huile moteur","Huile hydraulique","Liquide de refroidissement","Graisse"],create:["admin","manager","technician"],edit:["admin","manager"],del:["admin"],
+  collection:"fuelLogs",counter:"fuelLogs",prefix:"CARB",title:"Carburant & lubrifiants",sub:"Ravitaillements, consommation et suivi par équipement.",noun:"ravitaillement",filters:{machine:true},statusField:"product",statuses:["Diesel","Huile moteur","Huile hydraulique","Liquide de refroidissement","Graisse"],create:["admin","manager","technician"],edit:["admin","manager"],del:["admin"],
   fields:[{k:"date",l:"Date *",t:"date",def:today,req:true},{k:"machine",l:"Machine *",t:"select",opts:parcCodes,req:true},{k:"product",l:"Produit *",t:"select",opts:["Diesel","Huile moteur","Huile hydraulique","Liquide de refroidissement","Graisse"],req:true},{k:"quantity",l:"Quantité *",t:"number",req:true},{k:"unit",l:"Unité",t:"select",opts:["L","kg","unité"],def:"L"},{k:"meter",l:"Compteur (h/km)",t:"number"},{k:"operator",l:"Conducteur / demandeur",t:"text",max:80},{k:"supplier",l:"Fournisseur / station",t:"text",max:100},{k:"unitCost",l:"Prix unitaire (GNF par unité)",t:"number"},{k:"notes",l:"Observations",t:"textarea",max:300,wide:true}],
   cols:[["ref","Référence"],["date","Date",0,fmtDate],["machine","Machine"],["product","Produit"],["quantity","Quantité (L)"],["meter","Compteur"],["operator","Conducteur"]]
  },
  tires:{
-  collection:"tires",counter:"tires",prefix:"PNEU",title:"Pneumatiques",sub:"Cycle de vie, positions, permutations et coûts des pneus.",noun:"pneumatique",statusField:"status",statuses:["En stock","En service","À contrôler","Réformé"],create:["admin","manager"],edit:["admin","manager","technician"],del:["admin"],
+  collection:"tires",counter:"tires",prefix:"PNEU",title:"Pneumatiques",sub:"Cycle de vie, positions, permutations et coûts des pneus.",noun:"pneumatique",filters:{machine:true},statusField:"status",statuses:["En stock","En service","À contrôler","Réformé"],create:["admin","manager"],edit:["admin","manager","technician"],del:["admin"],
   fields:[{k:"serial",l:"N° de série *",t:"text",req:true,max:60},{k:"machine",l:"Machine",t:"select",opts:parcCodes},{k:"position",l:"Position",t:"text",max:30},{k:"brand",l:"Marque",t:"text",max:60},{k:"dimension",l:"Dimension",t:"text",max:40},{k:"mountDate",l:"Date de montage",t:"date"},{k:"meterAtMount",l:"Compteur au montage (h/km)",t:"number"},{k:"status",l:"État *",t:"select",opts:["En stock","En service","À contrôler","Réformé"],def:"En stock"},{k:"pressure",l:"Pression mesurée",t:"number"},{k:"cost",l:"Coût d'achat (GNF)",t:"number"},{k:"notes",l:"Historique / observations",t:"textarea",max:400,wide:true}],
   cols:[["ref","Référence"],["serial","N° série"],["machine","Machine"],["position","Position"],["dimension","Dimension"],["status","État",1]]
  },
@@ -52,7 +52,7 @@ const CRUD={
   cols:[["ref","Code"],["name","Nom"],["specialty","Spécialité"],["shift","Équipe"],["phone","Téléphone"],["status","Statut",1]]
  },
  operators:{
-  collection:"operators",counter:"operators",prefix:"COND",title:"Opérateurs & conducteurs",sub:"Affectations, catégories d'engins autorisées et suivi des équipes.",noun:"opérateur",statusField:"status",statuses:["Actif","Suspendu","Inactif"],create:["admin","manager"],edit:["admin","manager"],del:["admin"],
+  collection:"operators",counter:"operators",prefix:"COND",title:"Opérateurs & conducteurs",sub:"Affectations, catégories d'engins autorisées et suivi des équipes.",noun:"opérateur",filters:{machine:true},statusField:"status",statuses:["Actif","Suspendu","Inactif"],create:["admin","manager"],edit:["admin","manager"],del:["admin"],
   fields:[{k:"name",l:"Nom complet *",t:"text",req:true,max:100},{k:"employeeId",l:"Matricule",t:"text",max:30},{k:"machine",l:"Machine affectée",t:"select",opts:parcCodes},{k:"qualification",l:"Qualification / permis",t:"text",max:100},{k:"shift",l:"Équipe / poste",t:"select",opts:["Jour","Nuit","Rotation A","Rotation B","Rotation C"]},{k:"phone",l:"Téléphone",t:"text",max:30},{k:"status",l:"Statut",t:"select",opts:["Actif","Suspendu","Inactif"],def:"Actif"}],
   cols:[["ref","Code"],["name","Nom"],["machine","Machine"],["qualification","Habilitation"],["shift","Équipe"],["status","Statut",1]]
  }
@@ -75,18 +75,23 @@ function startCruds(){
 }
 function stopCruds(){Object.keys(CRUD).forEach(k=>{const st=crudState[k];if(st.unsub){st.unsub();st.unsub=null;}st.items=[];st.error="";st.filter="";st.search="";st.priority="";st.machine="";st.dateFrom="";st.dateTo="";});}
 
-function renderCrud(k){
-  const c=CRUD[k],st=crudState[k],canC=crudCan(k,"create"),canE=crudCan(k,"edit"),canD=crudCan(k,"del");
-  const list=st.items.filter(i=>{
+function crudFiltered(k){
+  const c=CRUD[k],st=crudState[k];
+  return st.items.filter(i=>{
     const hay=[i.ref,...c.fields.map(f=>i[f.k])].join(" ").toLowerCase();
     const dateValue=String(i.dateDeclaration||i.date||i.dateEcheance||i.createdAt?.toDate?.().toISOString?.().slice(0,10)||"").slice(0,10);
     return (!st.filter||i[c.statusField]===st.filter)
       &&(!st.priority||String(i.priorite||i.priority||"")===st.priority)
       &&(!st.machine||String(i.machine||"")===st.machine)
       &&(!st.search||hay.includes(st.search.toLowerCase()))
-      &&(!st.dateFrom||!dateValue||dateValue>=st.dateFrom)
-      &&(!st.dateTo||!dateValue||dateValue<=st.dateTo);
+      &&(!st.dateFrom||(dateValue&&dateValue>=st.dateFrom))
+      &&(!st.dateTo||(dateValue&&dateValue<=st.dateTo));
   });
+}
+function renderCrud(k){
+  const c=CRUD[k],st=crudState[k],canC=crudCan(k,"create"),canE=crudCan(k,"edit"),canD=crudCan(k,"del");
+  const fl=c.filters||{};
+  const list=crudFiltered(k);
   const cell=(i,col)=>{const raw=i[col[0]],v=col[3]?col[3](raw):raw;return col[2]?`<td><span class="tag ${TAGS[raw]??""}">${esc(v)}</span></td>`:`<td>${col[0]==="ref"?"<b>"+esc(v)+"</b>":esc(v)}</td>`;};
   const showAct=canE||canD,ncols=c.cols.length+(showAct?1:0);
   const rows=list.map(i=>`<tr>${c.cols.map(col=>cell(i,col)).join("")}${showAct?`<td class="row-actions">${canE?`<button type="button" class="mini" data-crud-edit="${k}" data-id="${esc(i.id)}">Modifier</button>`:""}${canD?`<button type="button" class="mini danger" data-crud-del="${k}" data-id="${esc(i.id)}">Supprimer</button>`:""}</td>`:""}</tr>`).join("");
@@ -98,8 +103,8 @@ function renderCrud(k){
   <div class="advanced-filter-grid">
   <label>Recherche globale<input class="search" id="search" placeholder="Référence, machine, description…" value="${esc(st.search)}"></label>
   <label>Statut<select id="crud-filter"><option value="">Tous les statuts</option>${c.statuses.map(v=>`<option value="${esc(v)}"${v===st.filter?" selected":""}>${esc(v)}</option>`).join("")}</select></label>
-  <label>Priorité<select id="crud-priority"><option value="">Toutes les priorités</option>${priorityOpts.map(v=>`<option${v===st.priority?" selected":""}>${v}</option>`).join("")}</select></label>
-  <label>Machine<select id="crud-machine"><option value="">Toutes les machines</option>${machineOpts.map(v=>`<option${v===st.machine?" selected":""}>${esc(v)}</option>`).join("")}</select></label>
+  ${fl.priority?`<label>Priorité<select id="crud-priority"><option value="">Toutes les priorités</option>${priorityOpts.map(v=>`<option${v===st.priority?" selected":""}>${v}</option>`).join("")}</select></label>`:""}
+  ${fl.machine?`<label>Machine<select id="crud-machine"><option value="">Toutes les machines</option>${machineOpts.map(v=>`<option${v===st.machine?" selected":""}>${esc(v)}</option>`).join("")}</select></label>`:""}
   <label>Du<input type="date" id="crud-from" value="${esc(st.dateFrom)}"></label><label>Au<input type="date" id="crud-to" value="${esc(st.dateTo)}"></label>
   </div></section>
   <div class="toolbar">${canC?`<button class="action" type="button" data-crud-add="${k}">+ Ajouter</button>`:""}<button class="action" type="button" data-crud-export="${k}">Exporter (CSV)</button></div>
@@ -110,24 +115,28 @@ function renderCrud(k){
   document.getElementById("crud-reset").addEventListener("click",()=>{Object.assign(st,{filter:"",search:"",priority:"",machine:"",dateFrom:"",dateTo:""});render(k);});
 }
 
+// Export CSV : reprend exactement les lignes filtrées affichées à l'écran.
 function exportCrud(k){
-  const c=CRUD[k],items=crudState[k].items;
-  if(!items.length){notify("Rien à exporter.");return;}
+  const c=CRUD[k],items=crudFiltered(k);
+  if(!items.length){notify("Rien à exporter avec les filtres actuels.");return;}
   const cols=[["ref","Référence"]].concat(c.fields.map(f=>[f.k,f.l.replace(" *","")]));
-  const q=v=>'"'+String(v??"").replace(/"/g,'""')+'"';
+  const q=v=>csvQ(v);
   const csv="\ufeff"+[cols.map(x=>q(x[1])).join(";")].concat(items.map(i=>cols.map(x=>q(i[x[0]])).join(";"))).join("\r\n");
   const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"}));
   a.download=k+"-"+today()+".csv";document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
 }
 
-async function nextRef(k){
-  const c=CRUD[k],db=window.ACTI_FIREBASE.db,ref=db.collection("counters").doc(c.counter);
+// V2.3.1 : numéro + document créés dans UNE transaction. Si la validation échoue, le compteur n'est pas consommé (plus de trous).
+async function createNumbered(k,fields){
+  const c=CRUD[k],db=window.ACTI_FIREBASE.db,cref=db.collection("counters").doc(c.counter);
   const year=new Date().getFullYear();
-  const n=await db.runTransaction(async tx=>{
-    const s=await tx.get(ref);const cur=s.exists?(s.data().n||0):0;
-    tx.set(ref,{n:cur+1});return cur+1;
+  return db.runTransaction(async tx=>{
+    const s=await tx.get(cref);const n=(s.exists?(s.data().n||0):0)+1;
+    const ref=`${c.prefix}-${year}-${String(n).padStart(4,"0")}`;
+    tx.set(cref,{n});
+    tx.set(db.collection(c.collection).doc(ref),{...fields,ref});
+    return ref;
   });
-  return `${c.prefix}-${year}-${String(n).padStart(4,"0")}`;
 }
 
 function openCrudForm(k,id){
@@ -164,7 +173,7 @@ function openCrudForm(k,id){
     try{
       const db=window.ACTI_FIREBASE.db;
       if(it){await db.collection(c.collection).doc(it.id).update(d);await appendAudit("MODIFICATION",c.title,it.ref,it,d,`Modification de ${c.noun}`);}
-      else{let ref;if(["breakdowns","workorders"].includes(k)){ref=await nextRef(k);d.ref=ref;await db.collection(c.collection).doc(ref).set({...d,createdAt:d.updatedAt,createdBy:d.updatedBy});}else{const docRef=db.collection(c.collection).doc();ref=docRef.id;d.ref=ref;await docRef.set({...d,createdAt:d.updatedAt,createdBy:d.updatedBy});}await appendAudit("CRÉATION",c.title,ref,null,d,`Création de ${c.noun}`);}
+      else{let ref;if(["breakdowns","workorders"].includes(k)){ref=await createNumbered(k,{...d,createdAt:d.updatedAt,createdBy:d.updatedBy});d.ref=ref;}else{const docRef=db.collection(c.collection).doc();ref=docRef.id;d.ref=ref;await docRef.set({...d,createdAt:d.updatedAt,createdBy:d.updatedBy});}await appendAudit("CRÉATION",c.title,ref,null,d,`Création de ${c.noun}`);}
       m.remove();notify(it?"Modification enregistrée.":"Enregistré.");
     }catch(ex){console.error(ex);err.textContent=ex.code==="permission-denied"?"Action refusée : droits insuffisants.":"Enregistrement impossible : "+(ex.message||ex.code);btn.disabled=false;}
   });

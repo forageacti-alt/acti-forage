@@ -145,3 +145,18 @@ VERSION 2.3.0 — FILTRES AVANCÉS
 - Filtres des cycles camions : recherche, période, poste, camion et pelle.
 - Boutons de réinitialisation et interface responsive.
 - Aucun changement du schéma Firestore ni des règles de sécurité.
+
+
+VERSION 2.3.1 — CORRECTIFS D'AUDIT
+==================================
+Voir CHANGELOG_2_3_1.md pour le détail. ORDRE DE DÉPLOIEMENT OBLIGATOIRE :
+1. Déployer d'abord firestore.rules (firebase deploy --only firestore:rules).
+2. Puis publier l'application (hébergement) : les fichiers firebase-*-compat.js doivent être publiés avec le reste.
+3. Ouvrir l'application deux fois (le service worker se renouvelle), puis tester avec un compte de chaque rôle.
+4. Dans la console Firebase : désactiver aussi le compte Authentication d'un utilisateur désactivé dans l'application
+   (les règles lui retirent déjà tout accès aux données, mais son compte de connexion reste actif).
+5. Les en-têtes de sécurité sont actifs ; la Content-Security-Policy est en mode « Report-Only » : la surveiller
+   (console du navigateur) pendant quelques jours avant de la passer en mode bloquant.
+
+Cette version n'a PAS été testée sur le projet Firebase réel ni avec l'émulateur de règles (non disponible dans l'environnement de revue).
+Un test de fumée automatisé (chargement de tous les modules, 17 pages, rôles admin/technicien, données simulées) a été exécuté avec succès.

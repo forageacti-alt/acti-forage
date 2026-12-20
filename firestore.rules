@@ -3,12 +3,27 @@ service cloud.firestore {
   match /databases/{database}/documents {
 
     // Rôle de l'utilisateur connecté : document users/{uid} avec le champ "role".
+    // V2.3.1 : un compte désactivé (active == false) n'a plus aucun rôle, donc plus aucun accès.
     function role() {
       return exists(/databases/$(database)/documents/users/$(request.auth.uid))
-        ? get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role
+        ? (get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get("active", true) == false
+            ? ""
+            : get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role)
         : "";
     }
     function signedIn()  { return request.auth != null; }
+    // V2.3.1 : correction des journaux append-only par ANNULATION (jamais de modification des valeurs).
+    // Seul un responsable/admin peut marquer un enregistrement « annulé » avec un motif ; les chiffres d'origine restent.
+    function canVoid() {
+      return isManager()
+        && resource.data.get("voided", false) != true
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(["voided", "voidedBy", "voidedAt", "voidReason"])
+        && request.resource.data.voided == true
+        && request.resource.data.voidedBy == request.auth.token.email
+        && request.resource.data.voidedAt == request.time
+        && request.resource.data.voidReason is string
+        && request.resource.data.voidReason.size() >= 3 && request.resource.data.voidReason.size() <= 300;
+    }
     function isAdmin()   { return signedIn() && role() == "admin"; }
     function isManager() { return signedIn() && role() in ["admin", "manager"]; }
     function isStaff()   { return signedIn() && role() in ["admin", "manager", "technician"]; }
@@ -32,7 +47,9 @@ service cloud.firestore {
     match /equipment/{id} {
       allow read: if isStaff();
       allow create: if isManager() && validEquipment(request.resource.data) && id == request.resource.data.code;
-      allow update: if isManager() && validEquipment(request.resource.data) && request.resource.data.code == resource.data.code;
+      allow update: if isManager() && validEquipment(request.resource.data) && request.resource.data.code == resource.data.code
+        && (isAdmin() || request.resource.data.get("compteur", null) == null || resource.data.get("compteur", null) == null
+            || request.resource.data.compteur >= resource.data.compteur);
       allow delete: if isAdmin();
     }
     function validEquipment(d) {
@@ -46,7 +63,9 @@ service cloud.firestore {
     match /breakdowns/{id} {
       allow read: if isStaff();
       allow create: if isStaff() && validBreakdown(request.resource.data) && id == request.resource.data.ref;
-      allow update: if isStaff() && validBreakdown(request.resource.data) && request.resource.data.ref == resource.data.ref;
+      allow update: if isStaff() && validBreakdown(request.resource.data) && request.resource.data.ref == resource.data.ref
+        && (isManager() || request.resource.data.diff(resource.data).affectedKeys()
+              .hasOnly(["statut", "priorite", "diagnostic", "meterAtFailure", "downtimeHours", "notes", "updatedAt", "updatedBy"]));
       allow delete: if isAdmin();
     }
     function validBreakdown(d) {
@@ -130,6 +149,7 @@ service cloud.firestore {
     match /partMovements/{id} {
       allow read: if isStaff();
       allow create: if isManager()
+        && request.resource.data.keys().hasOnly(["partId", "partCode", "partName", "kind", "quantity", "machine", "workorder", "reason", "createdAt", "createdBy"])
         && request.resource.data.partId is string
         && request.resource.data.partCode is string
         && request.resource.data.partName is string
@@ -145,6 +165,7 @@ service cloud.firestore {
     match /maintenanceCosts/{id} {
       allow read: if isStaff();
       allow create: if isManager()
+        && request.resource.data.keys().hasOnly(["date", "machine", "category", "description", "amount", "workorder", "partId", "createdAt", "createdBy"])
         && request.resource.data.date is string
         && request.resource.data.category is string
         && request.resource.data.description is string
@@ -154,16 +175,20 @@ service cloud.firestore {
         && request.resource.data.createdAt == request.time;
       allow update: if isManager()
         && request.resource.data.date is string
-        && request.resource.data.amount is number && request.resource.data.amount >= 0;
+        && request.resource.data.amount is number && request.resource.data.amount >= 0
+        && request.resource.data.createdBy == resource.data.createdBy
+        && request.resource.data.createdAt == resource.data.createdAt;
       allow delete: if isAdmin();
     }
 
     // Journal de traçabilité : lecture du personnel, création uniquement par son propre compte.
     // Aucune règle update/delete : les événements sont append-only depuis le client.
     match /audit_logs/{id} {
-      allow read: if isStaff();
+      allow read: if isManager();
       allow create: if isStaff()
+        && request.resource.data.keys().hasOnly(["action", "entity", "entityId", "before", "after", "details", "actor", "createdAt", "clientAt"])
         && request.resource.data.actor is map
+        && request.resource.data.actor.keys().hasOnly(["uid", "email", "name", "role"])
         && request.resource.data.actor.uid == request.auth.uid
         && request.resource.data.actor.email is string
         && request.resource.data.actor.role == role()
@@ -215,7 +240,8 @@ service cloud.firestore {
         && request.resource.data.createdBy == request.auth.token.email
         && request.resource.data.createdByUid == request.auth.uid
         && request.resource.data.createdAt == request.time;
-      allow update, delete: if false;
+      allow update: if canVoid();
+      allow delete: if false;
     }
     match /productionLogs/{id} {
       allow read: if isStaff();
@@ -236,7 +262,8 @@ service cloud.firestore {
         && request.resource.data.createdBy == request.auth.token.email
         && request.resource.data.createdByUid == request.auth.uid
         && request.resource.data.createdAt == request.time;
-      allow update, delete: if false;
+      allow update: if canVoid();
+      allow delete: if false;
     }
 
     // V1.9.0 — cycles de transport et tonnage des camions miniers.
@@ -263,10 +290,15 @@ service cloud.firestore {
         && request.resource.data.cycleMinutes <= 3000
         && request.resource.data.tonnesPerHour is number
         && request.resource.data.tonnesPerHour >= 0
+        && request.resource.data.cycleMinutes >= request.resource.data.get("queueLoadingMin", 0) + request.resource.data.get("loadingMin", 0)
+             + request.resource.data.get("loadedHaulMin", 0) + request.resource.data.get("dumpMin", 0) + request.resource.data.get("emptyReturnMin", 0) - 0.05
+        && request.resource.data.cycleMinutes <= request.resource.data.get("queueLoadingMin", 0) + request.resource.data.get("loadingMin", 0)
+             + request.resource.data.get("loadedHaulMin", 0) + request.resource.data.get("dumpMin", 0) + request.resource.data.get("emptyReturnMin", 0) + 0.05
         && request.resource.data.createdBy == request.auth.token.email
         && request.resource.data.createdByUid == request.auth.uid
         && request.resource.data.createdAt == request.time;
-      allow update, delete: if false;
+      allow update: if canVoid();
+      allow delete: if false;
     }
 
     // V2.0.0 — objectifs de tonnage par date et poste. Modification réservée aux responsables.
@@ -291,11 +323,6 @@ service cloud.firestore {
         && d.createdAt is timestamp;
     }
 
-    // Tout le reste reste fermé tant que les modules correspondants ne sont pas écrits.
-    match /{document=**} {
-      allow read, write: if false;
-    }
-
     // Registres opérationnels V1.6.0 : carburant, pneus et ressources humaines.
     match /fuelLogs/{id} {
       allow read: if isStaff();
@@ -306,7 +333,12 @@ service cloud.firestore {
         && request.resource.data.date is string
         && request.resource.data.createdBy == request.auth.token.email
         && request.resource.data.createdAt == request.time;
-      allow update: if isManager();
+      allow update: if isManager()
+        && request.resource.data.machine is string
+        && request.resource.data.product in ["Diesel", "Huile moteur", "Huile hydraulique", "Liquide de refroidissement", "Graisse"]
+        && request.resource.data.quantity is number && request.resource.data.quantity > 0
+        && request.resource.data.createdBy == resource.data.createdBy
+        && request.resource.data.createdAt == resource.data.createdAt;
       allow delete: if isAdmin();
     }
     match /tires/{id} {
@@ -330,6 +362,11 @@ service cloud.firestore {
         && request.resource.data.name is string && request.resource.data.name.size() > 0
         && request.resource.data.name.size() <= 100;
       allow delete: if isAdmin();
+    }
+
+    // Tout le reste est fermé (les règles s'additionnent : cette règle ne fait que refuser ce qui n'est pas autorisé ci-dessus).
+    match /{document=**} {
+      allow read, write: if false;
     }
 
   }

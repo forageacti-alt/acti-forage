@@ -32,7 +32,7 @@ function renderSettings(){
   <div class="toolbar"><input class="search" id="search" placeholder="Rechercher un utilisateur…"><button class="action" type="button" data-user-add>+ Nouvel utilisateur</button></div>
   <div class="table-wrap"><table id="table"><thead><tr><th>Nom</th><th>E-mail</th><th>Rôle</th><th>Statut</th><th>Actions</th></tr></thead><tbody>${body}</tbody></table></div>
   <div class="panel" style="margin-top:16px"><h3>Rôles et droits</h3><table><tbody>${ROLE_LIST.map(r=>`<tr><td><b>${esc(ROLES[r])}</b></td><td>${esc(ROLE_DESC[r])}</td></tr>`).join("")}</tbody></table>
-  <p class="install-diag">Version ${esc(document.querySelector(".login-footer,.footer,footer")?.textContent.match(/V[\d.]+/)?.[0]||"")} · Projet Firebase : ${esc((window.ACTI_FIREBASE_CONFIG||{}).projectId||"?")}. Un compte désactivé ne peut plus ouvrir l'application. Un mot de passe oublié se réinitialise par e-mail.</p></div>`;
+  <p class="install-diag">Version ${esc(APP_VERSION)} · Projet Firebase : ${esc((window.ACTI_FIREBASE_CONFIG||{}).projectId||"?")}. Un compte désactivé ne peut plus ouvrir l'application. Un mot de passe oublié se réinitialise par e-mail.</p></div>`;
   document.getElementById("search").addEventListener("input",e=>document.querySelectorAll("#table tbody tr").forEach(r=>r.hidden=!r.textContent.toLowerCase().includes(e.target.value.toLowerCase())));
 }
 
@@ -62,7 +62,7 @@ function openUserForm(){
   m.innerHTML=`<form class="modal" novalidate><h3>Nouvel utilisateur</h3><div class="form-grid">
   <label class="wide">Nom complet *<input name="displayName" maxlength="80" autocomplete="off"></label>
   <label class="wide">Adresse e-mail *<input name="email" type="email" autocomplete="off"></label>
-  <label>Mot de passe initial * (8 caractères min.)<input name="password" type="text" autocomplete="off"></label>
+  <label>Mot de passe initial * (8 caractères min.)<input name="password" type="text" autocomplete="off"></label><label>&nbsp;<button type="button" class="action ghost" data-gen-pass>Générer un mot de passe</button></label>
   <label>Rôle *<select name="role">${ROLE_LIST.map(r=>`<option value="${r}"${r==="technician"?" selected":""}>${esc(ROLES[r])}</option>`).join("")}</select></label></div>
   <p class="install-diag">Communiquez le mot de passe à l'utilisateur ; il pourra le changer avec « Mot de passe oublié ».</p>
   <p class="form-error" id="eq-error" role="alert"></p>
@@ -82,6 +82,7 @@ function openUserForm(){
     try{await createAccount(v);m.remove();notify("Compte créé : "+v.email);}
     catch(ex){console.error(ex);err.textContent=authErrorText(ex);btn.disabled=false;}
   });
+  m.addEventListener('click',ev=>{if(ev.target.closest('[data-gen-pass]')){const a='ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789',r=crypto.getRandomValues(new Uint32Array(12));form.elements.password.value=[...r].map(x=>a[x%a.length]).join('');}});
   form.elements.displayName.focus();
 }
 

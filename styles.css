@@ -449,3 +449,10 @@ footer{height:42px;background:#061f46;color:#fff;display:flex;align-items:center
 .advanced-filter-grid input:focus,.advanced-filter-grid select:focus{outline:2px solid #f28c28;outline-offset:1px;border-color:#1e5a8a}
 @media(max-width:850px){.advanced-filter-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:520px){.advanced-filter-grid{grid-template-columns:1fr}.advanced-filter-title{align-items:flex-start}.advanced-filter-panel{padding:11px}}
+
+/* V2.3.3 – Ordinateur : formulaire de connexion placé à droite, photo de la mine visible à gauche */
+@media (min-width:1024px){
+  .login-screen{align-items:flex-end;justify-content:center;padding-right:clamp(32px,8vw,150px);padding-left:32px}
+  .login-card,.login-copyright{width:min(560px,100%);max-width:560px;margin:0}
+  .login-copyright{text-align:center}
+}
